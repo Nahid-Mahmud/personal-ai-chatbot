@@ -1,15 +1,16 @@
 "use client";
 
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 interface ChatInputProps {
   onSendMessage: (content: string) => void;
+  onStopGenerating?: () => void;
   isTyping: boolean;
 }
 
-export function ChatInput({ onSendMessage, isTyping }: ChatInputProps) {
+export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInputProps) {
   const [message, setMessage] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -61,17 +62,29 @@ export function ChatInput({ onSendMessage, isTyping }: ChatInputProps) {
             className="min-h-[44px] max-h-[200px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             disabled={isTyping}
           />
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label="Send message"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent-brand text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ArrowUp className="h-4 w-4" strokeWidth={2} />
-          </button>
+          {isTyping && onStopGenerating ? (
+            <button
+              type="button"
+              onClick={onStopGenerating}
+              aria-label="Stop generating"
+              title="Stop generating"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-destructive text-white transition-transform hover:opacity-90 active:scale-[0.98]"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!canSend}
+              aria-label="Send message"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent-brand text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowUp className="h-4 w-4" strokeWidth={2} />
+            </button>
+          )}
         </div>
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-          Enter to send, Shift+Enter for new line
+          {isTyping ? "Generating response — click stop to cancel" : "Enter to send, Shift+Enter for new line"}
         </p>
       </form>
     </div>

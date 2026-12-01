@@ -5,8 +5,10 @@ import { Message } from "@/types/chat";
 export async function callOllama(
   messages: Message[],
   model: string = "qwen2.5-coder:7b",
-  context?: string // optional system-level context
-) {
+  context?: string, // optional system-level context
+  onChunk?: (chunk: string) => void,
+  signal?: AbortSignal
+): Promise<string> {
   try {
     // If there's a system context, add it as a system message at the beginning
     const formattedMessages = [...messages];
@@ -19,36 +21,69 @@ export async function callOllama(
       body: JSON.stringify({
         model,
         messages: formattedMessages,
-        stream: false,
+        stream: true,
         context,
         // keep_alive: "20m",
       }),
+      signal,
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || "Failed to get response from Ollama");
+      const errorData = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(errorData?.error || "Failed to get response from Ollama");
     }
 
-    const data = await response.json();
-    // console.log(Math.ceil(data?.eval_duration / 1000000000));
-
-    // 1000000000
-
-    // Explicitly handle created_at by converting it to a string if it exists
-    if (data.created_at) {
-      data.created_at = data.created_at.toString();
+    if (!response.body) {
+      throw new Error("Ollama returned an empty response stream");
     }
 
-    // Handle any nested timestamps that might cause serialization issues
-    if (data.timestamp) {
-      data.timestamp = data.timestamp.toString();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let fullContent = "";
+
+    const processLine = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      try {
+        const parsed = JSON.parse(trimmed) as { message?: { content?: unknown } };
+        const token = parsed?.message?.content;
+        if (typeof token === "string" && token.length > 0) {
+          fullContent += token;
+          onChunk?.(token);
+        }
+      } catch {
+        // Ignore incomplete NDJSON lines
+      }
+    };
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          processLine(line);
+        }
+      }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        processLine(buffer);
+      }
+    } finally {
+      reader.releaseLock();
     }
 
-    // Return a fully serialized version of the response
-    const res = JSON.parse(JSON.stringify(data));
-    return res.message.content;
+    return fullContent;
   } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
     console.error("Error calling Ollama:", error);
     throw error;
   }

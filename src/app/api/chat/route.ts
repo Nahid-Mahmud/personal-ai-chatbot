@@ -54,7 +54,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: body.model,
         messages: body.messages,
+        stream: true,
       }),
+      signal: request.signal,
     });
 
     if (!response.ok) {
@@ -65,17 +67,80 @@ export async function POST(request: Request) {
       );
     }
 
-    const data = (await response.json().catch(() => null)) as {
-      model?: string;
-      choices?: Array<{ message?: { content?: unknown } }>;
-    } | null;
-
-    const content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || !content) {
-      return NextResponse.json({ error: "OpenRouter returned an empty or unexpected response." }, { status: 502 });
+    if (!response.body) {
+      return NextResponse.json({ error: "OpenRouter returned an empty response stream." }, { status: 502 });
     }
 
-    return NextResponse.json({ content, model: data?.model ?? body.model }, { status: 200 });
+    const upstreamBody = response.body;
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const reader = upstreamBody.getReader();
+        let buffer = "";
+
+        const processLine = (line: string) => {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data: ")) return;
+          const payload = trimmed.slice(6);
+          if (payload === "[DONE]") return;
+
+          try {
+            const parsed = JSON.parse(payload) as {
+              choices?: Array<{ delta?: { content?: unknown } }>;
+            };
+            const token = parsed.choices?.[0]?.delta?.content;
+            if (typeof token === "string" && token.length > 0) {
+              controller.enqueue(encoder.encode(token));
+            }
+          } catch {
+            // Ignore incomplete or malformed SSE JSON frames
+          }
+        };
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+
+            for (const line of lines) {
+              processLine(line);
+            }
+          }
+
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            processLine(buffer);
+          }
+
+          controller.close();
+        } catch (err) {
+          if (request.signal.aborted) {
+            controller.close();
+          } else {
+            controller.error(err);
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      },
+      cancel() {
+        upstreamBody.cancel().catch(() => {});
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+      },
+    });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to reach OpenRouter." },

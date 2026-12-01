@@ -86,31 +86,9 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
       </div>
 
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-medium text-foreground">Assistant</span>
-            {formattedTime && <span className="text-muted-foreground">{formattedTime}</span>}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            title="Copy message"
-            aria-label="Copy message"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-accent-brand" strokeWidth={2} />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-medium text-foreground">Assistant</span>
+          {formattedTime && <span className="text-muted-foreground">{formattedTime}</span>}
         </div>
 
         <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
@@ -274,6 +252,28 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
           >
             {message.content}
           </Markdown>
+        </div>
+
+        <div className="flex items-center pt-1">
+          <button
+            type="button"
+            onClick={handleCopy}
+            title="Copy message"
+            aria-label="Copy message"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-accent-brand" strokeWidth={2} />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

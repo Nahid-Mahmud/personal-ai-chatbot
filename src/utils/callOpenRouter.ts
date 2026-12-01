@@ -17,9 +17,14 @@ export class OpenRouterError extends Error {
 }
 
 /**
- * Sends chat messages to the server-side /api/chat proxy and returns the assistant content.
+ * Sends chat messages to the server-side /api/chat proxy and streams the assistant content.
  */
-export async function callOpenRouter(messages: Message[], model: string): Promise<string> {
+export async function callOpenRouter(
+  messages: Message[],
+  model: string,
+  onChunk?: (chunk: string) => void,
+  signal?: AbortSignal
+): Promise<string> {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -30,20 +35,52 @@ export async function callOpenRouter(messages: Message[], model: string): Promis
         model,
         messages,
       }),
+      signal,
     });
 
-    const data = (await response.json().catch(() => null)) as { content?: unknown; error?: string } | null;
-
     if (!response.ok) {
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
       throw new OpenRouterError(data?.error || `Request failed with status ${response.status}`, response.status);
     }
 
-    if (typeof data?.content !== "string" || data.content.length === 0) {
+    if (!response.body) {
+      throw new OpenRouterError("Received an empty response stream from /api/chat.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let fullContent = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        if (chunk.length > 0) {
+          fullContent += chunk;
+          onChunk?.(chunk);
+        }
+      }
+
+      const trailing = decoder.decode();
+      if (trailing.length > 0) {
+        fullContent += trailing;
+        onChunk?.(trailing);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    if (fullContent.length === 0) {
       throw new OpenRouterError("Received an empty response from /api/chat.");
     }
 
-    return data.content;
+    return fullContent;
   } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
     console.error("Error calling OpenRouter:", error);
     throw error;
   }

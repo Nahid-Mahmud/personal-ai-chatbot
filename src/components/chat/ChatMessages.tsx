@@ -53,7 +53,7 @@ export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessage
           </div>
         )}
 
-        {isTyping && (
+        {isTyping && messages[messages.length - 1]?.role === "user" && (
           <div
             aria-live="polite"
             className="flex items-start gap-3.5 rounded-xl border border-border bg-card p-4"

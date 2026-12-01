@@ -32,11 +32,17 @@ const chatSlice = createSlice({
     addMessage: (state, action: PayloadAction<Message>) => {
       state.messages.push(action.payload);
     },
+    appendMessageContent: (state, action: PayloadAction<{ id: string; chunk: string }>) => {
+      const message = state.messages.find((m) => m.id === action.payload.id);
+      if (message) {
+        message.content += action.payload.chunk;
+      }
+    },
     resetChat: (state) => {
       state.messages = [...initialState.messages];
     },
   },
 });
 
-export const { addMessage, resetChat } = chatSlice.actions;
+export const { addMessage, appendMessageContent, resetChat } = chatSlice.actions;
 export default chatSlice.reducer;
