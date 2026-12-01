@@ -214,26 +214,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     } finally {
       abortControllerRef.current = null;
       setIsTyping(false);
-
-      if (!abortController.signal.aborted) {
-        enableSound();
-      }
     }
-  };
-
-  // Add somewhere in your component
-  const enableSound = () => {
-    const audio = new Audio("/notification.mp3");
-
-    audio.volume = 1;
-    audio
-      .play()
-      .then(() => {
-        console.log("Audio enabled successfully");
-      })
-      .catch((err) => {
-        console.error("Could not enable audio:", err);
-      });
   };
 
   return (
