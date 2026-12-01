@@ -1,41 +1,39 @@
-import { Shield, Users, Zap } from "lucide-react";
-import React from "react";
+import { ARCHITECTURE_SPECS } from "@/data/features";
+import { RevealBlock } from "./MotionPrimitives";
 
 export default function WhyChooseUs() {
   return (
-    <section className="bg-white py-20 dark:bg-[#080b14] dark:text-white  dark:border-slate-800">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-slate-900 mb-4 dark:text-slate-100  ">Why Choose AIO Chat ?</h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto dark:text-slate-400 ">
-            Built for professionals who need reliable, flexible AI assistance
+    <section className="border-t border-border py-16 md:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <RevealBlock className="max-w-[65ch] space-y-3">
+          <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+            Built for daily technical work
+          </h2>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Predictable client-side state paired with multi-model routing and structured markdown output.
           </p>
-        </div>
+        </RevealBlock>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-          <div className="text-center">
-            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Zap className="w-6 h-6 text-blue-600" />
-            </div>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Lightning Fast</h3>
-            <p className="text-slate-600">Real-time responses with optimized performance across all AI models</p>
-          </div>
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {ARCHITECTURE_SPECS.map((group, idx) => (
+            <RevealBlock
+              key={group.id}
+              delay={idx * 0.06}
+              className="rounded-xl border border-border bg-card p-6 sm:p-8"
+            >
+              <h3 className="text-lg font-medium text-foreground">{group.heading}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{group.summary}</p>
 
-          <div className="text-center">
-            <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-6 h-6 text-purple-600" />
-            </div>
-            <h3 className="text-xl font-semibold text-slate-900 mb-2 dark:text-slate-100">Secure & Private</h3>
-            <p className="text-slate-600">Your conversations and context are locally stored.</p>
-          </div>
-
-          <div className="text-center">
-            <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Users className="w-6 h-6 text-green-600" />
-            </div>
-            <h3 className="text-xl font-semibold text-slate-900 mb-2 dark:text-slate-100">User-Friendly</h3>
-            <p className="text-slate-600">Intuitive interface designed for both beginners and power users</p>
-          </div>
+              <dl className="mt-6 space-y-4 border-t border-border pt-6">
+                {group.items.map((item) => (
+                  <div key={item.label} className="space-y-1">
+                    <dt className="text-sm font-medium text-foreground">{item.label}</dt>
+                    <dd className="text-sm leading-relaxed text-muted-foreground">{item.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </RevealBlock>
+          ))}
         </div>
       </div>
     </section>

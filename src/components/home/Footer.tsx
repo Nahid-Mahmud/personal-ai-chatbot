@@ -1,98 +1,77 @@
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { BrandMark } from "./HomePageHeader";
 
 function Footer() {
   return (
-    <footer className="py-12 text-black bg-white dark:bg-[#080b14] dark:text-white border-t border-slate-200 dark:border-slate-800">
-      <div className="container mx-auto px-4">
-        <div className="grid md:grid-cols-4 gap-8">
-          <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-green-900 rounded-lg flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold">AIO Chat</span>
-            </div>
-            <p className="">Your intelligent AI assistant for professional conversations and productivity.</p>
+    <footer className="border-t border-border bg-background text-foreground">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <div className="md:col-span-6">
+            <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
+              <BrandMark />
+              <span className="text-base">AIO Chat</span>
+            </Link>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Multi-model AI workspace with reusable system contexts, code rendering, and local browser persistence.
+            </p>
           </div>
 
-          <div>
-            <h4 className="font-semibold mb-4">Product</h4>
-            <ul className="space-y-2 ">
+          <div className="md:col-span-3">
+            <h3 className="text-sm font-medium text-foreground">Workspace</h3>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
-                <Link href="#" className=" transition-colors">
-                  Features
-                </Link>
-              </li>
-
-              <li>
-                <Link href="#" className=" transition-colors">
-                  API
+                <Link href="/chat" className="transition-colors hover:text-foreground">
+                  Chat
                 </Link>
               </li>
               <li>
-                <Link href="#" className=" transition-colors">
-                  Documentation
+                <Link href="/contexts" className="transition-colors hover:text-foreground">
+                  Contexts
+                </Link>
+              </li>
+              <li>
+                <Link href="/#capabilities" className="transition-colors hover:text-foreground">
+                  Capabilities
+                </Link>
+              </li>
+              <li>
+                <Link href="/#workflow" className="transition-colors hover:text-foreground">
+                  Workflow
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="font-semibold mb-4">Company</h4>
-            <ul className="space-y-2 ">
+          <div className="md:col-span-3">
+            <h3 className="text-sm font-medium text-foreground">Project</h3>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
-                <Link href="#" className=" transition-colors">
-                  About
+                <Link
+                  href="https://github.com/Nahid-Mahmud/personal-ai-chatbot"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-foreground"
+                >
+                  GitHub Repository
                 </Link>
               </li>
               <li>
-                <Link href="#" className=" transition-colors">
-                  Blog
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Careers
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Contact
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-semibold mb-4">Support</h4>
-            <ul className="space-y-2 ">
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Help Center
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Community
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Privacy
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className=" transition-colors">
-                  Terms
+                <Link
+                  href="https://www.linkedin.com/in/md-nahid-mahmud/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-foreground"
+                >
+                  Developer LinkedIn
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-slate-800 mt-8 pt-8 text-center ">
-          <p>&copy; {new Date().getFullYear()} AIO Chat . All rights reserved.</p>
+        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
+          <p>&copy; {new Date().getFullYear()} AIO Chat. All rights reserved.</p>
+          <p>Runs locally in your browser with OpenRouter and Ollama.</p>
         </div>
       </div>
     </footer>

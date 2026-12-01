@@ -1,105 +1,99 @@
-// import { features } from "@/data/features";
-import { Brain, MessageCircle, Settings } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { CAPABILITY_TILES } from "@/data/features";
+import { AI_MODELS } from "@/data/models";
+import { Code2, CornerDownLeft, Database, Layers } from "lucide-react";
+import { RevealBlock } from "./MotionPrimitives";
 
-//  {
-//     id: 1,
-//     name: "Meta: Llama 3.2 3B Instruct",
-//     model: "meta-llama/llama-3.2-3b-instruct:free",
-//   },
-//   // {
-//   //   id: 2,
-//   //   name: "Google: LearnLM 1.5 Pro Experimental",
-//   //   model: "google/learnlm-1.5-pro-experimental:free",
-//   // },
-//   {
-//     id: 3,
-//     name: "Qwen2.5 7B Instruct",
-//     model: "qwen/qwen-2.5-7b-instruct:free",
-//   },
-//   {
-//     id: 4,
-//     name: "DeepSeek: R1 Distill Llama 70B",
-//     model: "deepseek/deepseek-r1-distill-llama-70b:free",
-//   },
-//   {
-//     id: 5,
-//     name: "Qwen: Qwen3 0.6B",
-//     model: "qwen/qwen3-0.6b-04-28:free",
-//   },
 export default function Features() {
+  const [codeTile, privacyTile, shortcutTile, modelsTile] = CAPABILITY_TILES;
+
   return (
-    <section id="features" className="container mx-auto px-4 py-20">
-      <div className="text-center mb-16">
-        <h2 className="text-4xl font-bold text-slate-900 dark:text-slate-100 mb-4">Powerful Features</h2>
-        <p className="text-xl text-slate-600 max-w-2xl mx-auto dark:text-slate-400">
-          Everything you need for intelligent AI conversations in one streamlined platform
-        </p>
-      </div>
+    <section id="capabilities" className="border-t border-border py-16 md:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <RevealBlock className="max-w-[65ch] space-y-3">
+          <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+            Built for technical prompts and code output
+          </h2>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Every surface in the workspace focuses on legible markdown, fast model switching, and predictable local
+            state.
+          </p>
+        </RevealBlock>
 
-      <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-        {/* AI-Powered Chat */}
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <CardHeader className="text-center pb-4">
-            <div className="w-16 h-16 z-10 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <MessageCircle className="w-8 h-8 text-white" />
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-6">
+          <RevealBlock className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 md:col-span-4">
+            <div className="space-y-2">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+                <Code2 className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <h3 className="text-lg font-medium text-foreground">{codeTile.title}</h3>
+              <p className="max-w-[55ch] text-sm leading-relaxed text-muted-foreground">{codeTile.description}</p>
             </div>
-            <CardTitle className="text-2xl">AI-Powered Chat</CardTitle>
-            <CardDescription className="text-base">
-              Real-time conversation interface with intelligent responses
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <ul className="text-slate-600 space-y-2 dark:text-slate-400">
-              <li>• Instant message streaming</li>
-              <li>• Natural conversation flow</li>
-              {/* <li>• Message history & search</li>
-              <li>• Export conversations</li> */}
-              <li>• Copy Code Snippets</li>
-              <li>• Code Syntax Highlighting</li>
-            </ul>
-          </CardContent>
-        </Card>
+            <pre className="overflow-x-auto rounded-lg border border-border bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-200">
+              <code>{`const context = contexts.find((c) => c.id === selectedContext);\nconst payload = context ? [{ role: "system", content: context.content }, ...messages] : messages;\nreturn callOpenRouter(payload, selectedModel);`}</code>
+            </pre>
+          </RevealBlock>
 
-        {/* AI Model Selection */}
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <CardHeader className="text-center pb-4">
-            <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Brain className="w-8 h-8 text-white" />
+          <RevealBlock
+            delay={0.06}
+            className="flex flex-col justify-between gap-6 rounded-xl border border-accent-brand/30 bg-accent-brand/10 p-6 md:col-span-2"
+          >
+            <div className="space-y-2">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-accent-brand text-accent-brand-foreground">
+                <Database className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <h3 className="text-lg font-medium text-foreground">{privacyTile.title}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{privacyTile.description}</p>
             </div>
-            <CardTitle className="text-2xl">Multiple AI Models</CardTitle>
-            <CardDescription className="text-base">
-              Choose from various AI models through OpenRouter integration
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <ul className="text-slate-600 space-y-2 dark:text-slate-400">
-              <li>• Meta Llama, Qwen, DeepSeek and more </li>
-              <li>• Easy model switching</li>
-              <li>• Cost-effective pricing</li>
-              <li>• Performance optimization</li>
-            </ul>
-          </CardContent>
-        </Card>
+            <div className="rounded-lg border border-border bg-background/80 px-3 py-2 font-mono text-xs text-foreground">
+              localStorage: model, context, chat
+            </div>
+          </RevealBlock>
 
-        {/* Context Management */}
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <CardHeader className="text-center pb-4">
-            <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-green-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Settings className="w-8 h-8 text-white" />
+          <RevealBlock
+            delay={0.08}
+            className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-muted/50 p-6 md:col-span-2"
+          >
+            <div className="space-y-2">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+                <CornerDownLeft className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <h3 className="text-lg font-medium text-foreground">{shortcutTile.title}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{shortcutTile.description}</p>
             </div>
-            <CardTitle className="text-2xl">Context Management</CardTitle>
-            <CardDescription className="text-base">Create and manage custom conversation contexts</CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <ul className="text-slate-600 space-y-2 dark:text-slate-400">
-              <li>• Custom context creation</li>
-              <li>• Context templates</li>
-              <li>• Easy editing & deletion</li>
-              <li>• Role-based responses</li>
-            </ul>
-          </CardContent>
-        </Card>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <kbd className="rounded-lg border border-border bg-background px-2.5 py-1 text-foreground">Enter</kbd>
+              <span className="text-muted-foreground">send</span>
+              <kbd className="rounded-lg border border-border bg-background px-2.5 py-1 text-foreground">
+                Shift+Enter
+              </kbd>
+              <span className="text-muted-foreground">newline</span>
+            </div>
+          </RevealBlock>
+
+          <RevealBlock
+            delay={0.12}
+            className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 md:col-span-4"
+          >
+            <div className="space-y-2">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+                <Layers className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <h3 className="text-lg font-medium text-foreground">{modelsTile.title}</h3>
+              <p className="max-w-[55ch] text-sm leading-relaxed text-muted-foreground">{modelsTile.description}</p>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {AI_MODELS.map((model) => (
+                <div
+                  key={model.id}
+                  className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-xs"
+                >
+                  <span className="font-medium text-foreground">{model.name}</span>
+                  <span className="font-mono text-muted-foreground">{model.contextWindow}</span>
+                </div>
+              ))}
+            </div>
+          </RevealBlock>
+        </div>
       </div>
     </section>
   );

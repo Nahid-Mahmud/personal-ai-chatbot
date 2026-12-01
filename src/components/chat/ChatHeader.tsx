@@ -1,93 +1,26 @@
 "use client";
 
+import { useAppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AI_MODELS, DEFAULT_MODEL_ID } from "@/data/models";
 import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
 import { RootState } from "@/redux/store";
-import { Github, Linkedin, PlusCircle } from "lucide-react";
+import { Github, Linkedin, Menu, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { AddContextModal } from "../context/AddContextModal";
 import ThemeChange from "../shared/ThemeChange";
 
-// interface ChatHeaderProps {
-//   // onAddContextClick: () => void;
-// }
-
-interface AIModel {
-  id: number;
-  name: string;
-  model: string;
-}
-
-const aiModels: AIModel[] = [
-  {
-    id: 1,
-    name: "Liquid LFM 2.5 1.2B Instruct",
-    model: "liquid/lfm-2.5-1.2b-instruct:free",
-  },
-  // {
-  //   id: 2,
-  //   name: "Google: LearnLM 1.5 Pro Experimental",
-  //   model: "google/learnlm-1.5-pro-experimental:free",
-  // },
-  // {
-  //   id: 3,
-  //   name: "Qwen2.5 7B Instruct",
-  //   model: "qwen/qwen-2.5-7b-instruct:free",
-  // },
-  {
-    id: 4,
-    name: " Arcee: Trinity Mini",
-    model: "arcee-ai/trinity-mini:free",
-  },
-
-  {
-    id: 55,
-    name: "Nvidia: NeMoTron 3 Nano 30B A3B",
-    model: "nvidia/nemotron-3-nano-30b-a3b:free",
-  },
-  {
-    id: 5,
-    name: "Qwen2.5 VL 7B Instruct",
-    model: "qwen/qwen-2.5-vl-7b-instruct:free",
-  },
-  // {
-  //   id: 6,
-  //   name: "",
-  //   model: "",
-  // },
-  // {
-  //   id: 7,
-  //   name: "",
-  //   model: "",
-  // },
-  // {
-  //   id: 8,
-  //   name: "",
-  //   model: "",
-  // },
-  // {
-  //   id: 9,
-  //   name: "",
-  //   model: "",
-  // },
-];
-
 export function ChatHeader() {
   const [isAddContextModalOpen, setIsAddContextModalOpen] = useState(false);
-
   const [mounted, setMounted] = useState(false);
+  const appShell = useAppShell();
 
-  const [selectedModel, setSelectedModel] = useState<string>("");
-
-  // const router = useRouter();
-
-  // get existing from redux store
   const selectedModelFromReduxStore = useSelector((state: RootState) => state.model.model);
-  const contextsFormReduxStore = useSelector((state: RootState) => state?.context?.contexts);
+  const contextsFromReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
   const useLocalAi = useSelector((state: RootState) => state.localAi.localAi);
 
@@ -99,38 +32,50 @@ export function ChatHeader() {
 
   useEffect(() => {
     if (!selectedModelFromReduxStore) {
-      setSelectedModel(aiModels[0].model);
-      dispatch(setModel({ model: aiModels[0].model }));
+      dispatch(setModel({ model: DEFAULT_MODEL_ID }));
     }
-  }, [selectedModelFromReduxStore, dispatch, selectedModel]);
+  }, [selectedModelFromReduxStore, dispatch]);
 
   useEffect(() => {
-    if (!selectedContextFromReduxStore && contextsFormReduxStore && contextsFormReduxStore.length > 0) {
-      dispatch(selectContext({ id: contextsFormReduxStore[0]?.id }));
+    if (!selectedContextFromReduxStore && contextsFromReduxStore && contextsFromReduxStore.length > 0) {
+      dispatch(selectContext({ id: contextsFromReduxStore[0]?.id }));
     }
-  }, [contextsFormReduxStore, selectedContextFromReduxStore, dispatch]);
+  }, [contextsFromReduxStore, selectedContextFromReduxStore, dispatch]);
 
   const handleContextChange = (contextId: string) => {
     dispatch(selectContext({ id: contextId }));
   };
 
   const handleModelChange = (model: string) => {
-    setSelectedModel(model);
     dispatch(setModel({ model }));
   };
 
-  if (!mounted) return null;
+  const activeModelValue = mounted ? selectedModelFromReduxStore || DEFAULT_MODEL_ID : "";
+  const activeContextValue = mounted ? selectedContextFromReduxStore || "" : "";
 
   return (
-    <header className="border-b bg-background/80 backdrop-blur-sm sticky top-0 z-10">
-      <div className="flex md:items-center md:justify-between py-4 container">
-        <div className="flex ml-10 flex-col gap-5 md:flex-row md:items-center ">
-          <Select disabled={useLocalAi} value={selectedModelFromReduxStore || ""} onValueChange={handleModelChange}>
-            <SelectTrigger className="w-[180px]">
+    <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
+      <div className="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          {appShell && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={appShell.openMobileMenu}
+              aria-label="Open navigation menu"
+              className="h-9 w-9 shrink-0 rounded-lg lg:hidden"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.75} />
+            </Button>
+          )}
+
+          <Select disabled={useLocalAi || !mounted} value={activeModelValue} onValueChange={handleModelChange}>
+            <SelectTrigger className="h-9 w-full rounded-lg sm:w-[230px]" aria-label="Select AI model">
               <SelectValue placeholder="Select model" />
             </SelectTrigger>
             <SelectContent>
-              {aiModels.map((model) => (
+              {AI_MODELS.map((model) => (
                 <SelectItem key={model.id} value={model.model}>
                   {model.name}
                 </SelectItem>
@@ -138,13 +83,13 @@ export function ChatHeader() {
             </SelectContent>
           </Select>
 
-          <div className="flex items-center space-x-2">
-            <Select value={selectedContextFromReduxStore || ""} onValueChange={handleContextChange}>
-              <SelectTrigger className="w-[180px]">
+          <div className="flex w-full items-center gap-1.5 sm:w-auto">
+            <Select disabled={!mounted} value={activeContextValue} onValueChange={handleContextChange}>
+              <SelectTrigger className="h-9 w-full rounded-lg sm:w-[190px]" aria-label="Select conversation context">
                 <SelectValue placeholder="Select context" />
               </SelectTrigger>
               <SelectContent>
-                {contextsFormReduxStore.map((context: { id: string; title: string; content: string }) => (
+                {contextsFromReduxStore.map((context: { id: string; title: string; content: string }) => (
                   <SelectItem key={context.id} value={context.id}>
                     {context.title}
                   </SelectItem>
@@ -153,52 +98,44 @@ export function ChatHeader() {
             </Select>
 
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               onClick={() => setIsAddContextModalOpen(true)}
-              className="h-9 w-9 hidden md:inline-flex rounded-full transition-colors hover:bg-accent"
+              aria-label="Add new context"
+              title="Add new context"
+              className="h-9 w-9 shrink-0 rounded-lg transition-transform hover:bg-accent active:scale-[0.98]"
             >
-              <PlusCircle className="h-5 w-5" />
+              <PlusCircle className="h-4 w-4" strokeWidth={1.75} />
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-col md:items-center gap-2">
-          <div>
-            <Link target="_blank" href={"https://www.linkedin.com/in/md-nahid-mahmud/"} rel="noopener noreferrer">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 flex-1 md:flex-none rounded-full transition-colors hover:bg-accent"
-              >
-                <Linkedin />
-              </Button>
-            </Link>
-            <Link
-              target="_blank"
-              href={"https://github.com/Nahid-Mahmud/personal-ai-chatbot"}
-              rel="noopener noreferrer"
-            >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 flex-1 md:flex-none rounded-full transition-colors hover:bg-accent"
-              >
-                <Github />
-              </Button>
-            </Link>
-            <ThemeChange />
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsAddContextModalOpen(true)}
-            className="h-9 w-9 md:hidden rounded-full transition-colors hover:bg-accent"
+        <div className="flex items-center gap-1">
+          <Link
+            target="_blank"
+            href="https://www.linkedin.com/in/md-nahid-mahmud/"
+            rel="noopener noreferrer"
+            aria-label="Developer LinkedIn"
           >
-            <PlusCircle className="h-5 w-5" />
-          </Button>
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg" asChild={false}>
+              <Linkedin className="h-4 w-4" strokeWidth={1.75} />
+            </Button>
+          </Link>
+          <Link
+            target="_blank"
+            href="https://github.com/Nahid-Mahmud/personal-ai-chatbot"
+            rel="noopener noreferrer"
+            aria-label="Source on GitHub"
+          >
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg" asChild={false}>
+              <Github className="h-4 w-4" strokeWidth={1.75} />
+            </Button>
+          </Link>
+          <ThemeChange />
         </div>
       </div>
+
       <AddContextModal isOpen={isAddContextModalOpen} onClose={() => setIsAddContextModalOpen(false)} />
     </header>
   );

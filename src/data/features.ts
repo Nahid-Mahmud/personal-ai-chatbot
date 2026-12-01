@@ -1,38 +1,93 @@
-import { Brain, MessageCircle, Settings } from "lucide-react";
+export interface CapabilityTile {
+  id: string;
+  title: string;
+  description: string;
+  span: "wide" | "narrow";
+  kind: "code" | "privacy" | "shortcuts" | "models";
+}
 
-export const features = [
+export interface ArchitectureSpecGroup {
+  id: string;
+  heading: string;
+  summary: string;
+  items: {
+    label: string;
+    detail: string;
+  }[];
+}
+
+export const CAPABILITY_TILES: CapabilityTile[] = [
   {
-    icon: MessageCircle,
-    title: "AI-Powered Chat",
-    description: "Real-time conversation interface with intelligent responses",
-    bulletPoints: [
-      "Instant message streaming",
-      "Natural conversation flow",
-      "Message history & search",
-      "Export conversations",
-    ],
-    gradientFrom: "blue-500",
-    gradientTo: "blue-600",
+    id: "markdown-code",
+    title: "Structured Markdown & Syntax Highlighting",
+    description:
+      "GFM tables, blockquotes, lists, and fenced code blocks render cleanly with one-click copy.",
+    span: "wide",
+    kind: "code",
   },
   {
-    icon: Brain,
-    title: "Multiple AI Models",
-    description: "Choose from various AI models through OpenRouter integration",
-    bulletPoints: [
-      "GPT-4, Claude, Gemini & more",
-      "Easy model switching",
-      "Cost-effective pricing",
-      "Performance optimization",
-    ],
-    gradientFrom: "purple-500",
-    gradientTo: "purple-600",
+    id: "local-storage",
+    title: "Local-First Persistence",
+    description:
+      "Threads, selected models, and custom system contexts stay in your browser via Redux Persist.",
+    span: "narrow",
+    kind: "privacy",
   },
   {
-    icon: Settings,
-    title: "Context Management",
-    description: "Create and manage custom conversation contexts",
-    bulletPoints: ["Custom context creation", "Context templates", "Easy editing & deletion", "Role-based responses"],
-    gradientFrom: "green-500",
-    gradientTo: "green-600",
+    id: "composer-flow",
+    title: "Keyboard-First Composer",
+    description:
+      "Auto-expanding prompt input with Enter to send, Shift+Enter for new lines, and instant reset.",
+    span: "narrow",
+    kind: "shortcuts",
+  },
+  {
+    id: "openrouter-catalog",
+    title: "Four Models, One Context Pipeline",
+    description:
+      "Switch models from the header without losing thread history or active system instructions.",
+    span: "wide",
+    kind: "models",
+  },
+];
+
+export const ARCHITECTURE_SPECS: ArchitectureSpecGroup[] = [
+  {
+    id: "persistence",
+    heading: "Client-Side Persistence",
+    summary: "No account gate. State stays in local storage and survives page reloads.",
+    items: [
+      {
+        label: "Context Library",
+        detail: "Create, edit, duplicate, and activate reusable system prompts across sessions.",
+      },
+      {
+        label: "Thread Continuity",
+        detail: "Conversation history persists automatically with one-click reset when starting fresh.",
+      },
+      {
+        label: "Zero Lock-In",
+        detail: "Copy any context or assistant output to clipboard in a single click.",
+      },
+    ],
+  },
+  {
+    id: "runtime",
+    heading: "Model & Rendering Runtime",
+    summary: "Built for technical reading, code review, and rapid model comparison.",
+    items: [
+      {
+        label: "OpenRouter Routing",
+        detail: "Switch between Liquid, Arcee, NVIDIA NeMoTron, and Qwen2.5 directly from the top bar.",
+      },
+      {
+        label: "Local Ollama Support",
+        detail: "Optional local endpoint client at localhost:11434 when running local weights.",
+      },
+      {
+        label: "GFM & Prism Output",
+        detail: "Renders tables, inline code, and multi-line code blocks with dedicated copy controls.",
+      },
+    ],
   },
 ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { Textarea } from "@/components/ui/textarea";
-import { SendIcon } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 interface ChatInputProps {
@@ -20,7 +20,6 @@ export function ChatInput({ onSendMessage, isTyping }: ChatInputProps) {
     onSendMessage(message);
     setMessage("");
 
-    // Focus textarea after sending
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 0);
@@ -33,7 +32,6 @@ export function ChatInput({ onSendMessage, isTyping }: ChatInputProps) {
     }
   };
 
-  // Auto-resize textarea
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -42,30 +40,39 @@ export function ChatInput({ onSendMessage, isTyping }: ChatInputProps) {
     textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`;
   }, [message]);
 
-  // Focus textarea on mount
   useEffect(() => {
     textareaRef.current?.focus();
   }, []);
 
+  const canSend = message.trim().length > 0 && !isTyping;
+
   return (
-    <div className="sticky bottom-0 bg-background/80 backdrop-blur-sm border-t px-5 ">
-      <form onSubmit={handleSubmit} className="mx-auto relative gap-5 p-4 flex items-center  container px-0">
-        <Textarea
-          ref={textareaRef}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Ask me anything..."
-          className="max-h-[50px]  resize-none pr-14 shadow-sm placeholder:text-xl dark:bg-[#0A0A0A] dark:text-white dark:placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-opacity-50 transition-all duration-200 ease-in-out"
-          disabled={isTyping}
-        />
-        <button
-          type="submit"
-          className="cursor-pointer absolute right-5  shadow drop-shadow-2xl border p-2.5 rounded hover:bg-accent transition-colors duration-200 ease-in-out"
-          disabled={!message.trim() || isTyping}
-        >
-          <SendIcon className="h-6 w-6" />
-        </button>
+    <div className="shrink-0 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:px-6">
+      <form onSubmit={handleSubmit} className="mx-auto max-w-3xl">
+        <div className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring/40">
+          <Textarea
+            ref={textareaRef}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask a question or paste code..."
+            aria-label="Message prompt"
+            rows={1}
+            className="min-h-[44px] max-h-[200px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+            disabled={isTyping}
+          />
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label="Send message"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent-brand text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowUp className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </div>
+        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+          Enter to send, Shift+Enter for new line
+        </p>
       </form>
     </div>
   );

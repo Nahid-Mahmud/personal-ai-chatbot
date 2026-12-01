@@ -6,20 +6,11 @@ import WhyChooseUs from "@/components/home/WhyChooseUs";
 
 export default function HomePage() {
   return (
-    <div className="dark:bg-[#09122C] dark:text-white">
-      {/* Hero Section */}
+    <div className="bg-background text-foreground">
       <HeroSection />
-
-      {/* about section */}
-      <About />
-
-      {/* Features Section */}
       <Features />
-
-      {/* Benefits Section */}
+      <About />
       <WhyChooseUs />
-
-      {/* CTA Section */}
       <CtaSection />
     </div>
   );

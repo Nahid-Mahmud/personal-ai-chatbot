@@ -1,36 +1,70 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { Message } from "@/types/chat";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { ChatMessageItem } from "./ChatMessageItem";
-import { Loader2 } from "lucide-react";
 
 interface ChatMessagesProps {
   messages: Message[];
   isTyping: boolean;
+  onSelectPrompt?: (prompt: string) => void;
 }
 
-export function ChatMessages({ messages, isTyping }: ChatMessagesProps) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+const STARTER_PROMPTS = [
+  "Review this React hook for stale closures and unnecessary re-renders.",
+  "Draft a concise JSON error contract for a REST API endpoint.",
+  "Compare tradeoffs between local Ollama weights and hosted OpenRouter models.",
+];
 
-  // console.log(messages);
-  // return;
+export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessagesProps) {
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
   return (
-    <div className="flex-1 h-full overflow-y-auto  py-4 px-4 md:px-6 space-y-6 scroll-smooth">
-      <div className="container mx-auto space-y-6">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6">
+      <div className="mx-auto max-w-3xl space-y-6">
         {messages.map((message) => (
           <ChatMessageItem key={message.id} message={message} />
         ))}
 
+        {messages.length <= 1 && !isTyping && onSelectPrompt && (
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <p className="text-xs font-medium text-muted-foreground">Starter prompts</p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {STARTER_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => onSelectPrompt(prompt)}
+                  className="group flex cursor-pointer flex-col justify-between gap-2 rounded-lg border border-border bg-background p-3 text-left text-xs leading-relaxed text-foreground transition-colors hover:border-accent-brand/60 hover:bg-accent/50 active:scale-[0.99]"
+                >
+                  <span>{prompt}</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground group-hover:text-accent-brand">
+                    Send
+                    <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {isTyping && (
-          <div className="flex items-center gap-2 text-muted-foreground animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <p className="text-sm">AI is thinking...</p>
+          <div
+            aria-live="polite"
+            className="flex items-start gap-3.5 rounded-xl border border-border bg-card p-4"
+          >
+            <div className="h-7 w-7 shrink-0 animate-pulse rounded-lg bg-muted" />
+            <div className="flex-1 space-y-2.5 pt-0.5">
+              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-full animate-pulse rounded bg-muted" />
+              <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+              <span className="sr-only">Generating response</span>
+            </div>
           </div>
         )}
 

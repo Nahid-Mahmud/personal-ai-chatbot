@@ -27,23 +27,25 @@ export const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, title }: D
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="rounded-xl border-border bg-card sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Trash2 className="h-5 w-5 text-destructive" />
-            Delete Confirmation
+          <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+              <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+            Delete Context
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="pt-1 text-sm text-muted-foreground">
             Are you sure you want to delete &quot;{title}&quot;? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex justify-end gap-2 sm:justify-end">
+        <DialogFooter className="gap-2 sm:justify-end">
           <DialogClose asChild>
-            <Button className="cursor-pointer" variant="outline" type="button">
+            <Button className="cursor-pointer rounded-lg" variant="outline" type="button">
               Cancel
             </Button>
           </DialogClose>
-          <Button variant="destructive" className="cursor-pointer" onClick={handleConfirm}>
+          <Button variant="destructive" className="cursor-pointer rounded-lg" onClick={handleConfirm}>
             Delete
           </Button>
         </DialogFooter>

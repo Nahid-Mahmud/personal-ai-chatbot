@@ -1,14 +1,17 @@
 "use client";
 
-import { Copy, Edit, Trash2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useDispatch } from "react-redux";
-import { removeContext } from "@/redux/features/chatContextSlice";
-import { EditContextModal } from "./EditContextModal";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { removeContext, selectContext } from "@/redux/features/chatContextSlice";
+import { RootState } from "@/redux/store";
+import { ArrowUpRight, Copy, Edit, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { DeleteConfirmationModal } from "./DeleteConfirmationModal";
+import { EditContextModal } from "./EditContextModal";
 
 interface ContextCardProps {
   id: string;
@@ -19,82 +22,108 @@ interface ContextCardProps {
 const ContextCard = ({ id, title, content }: ContextCardProps) => {
   const [isEditContextModalOpen, setIsEditContextModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedContext, setSelectedContext] = useState<string | null>(null);
   const dispatch = useDispatch();
+  const router = useRouter();
+  const selectedContextId = useSelector((state: RootState) => state?.context?.selectedContext);
 
-  const handleEdit = (id: string) => {
-    // console.log(id);
-    if (id === "1") {
-      toast.error("Default context cannot be edited.");
-      return;
-    }
+  const isBuiltIn = id === "1";
+  const isActive = selectedContextId === id;
 
-    setSelectedContext(id);
-    setIsEditContextModalOpen(true);
-  };
-
-  const handleDeleteClick = (id: string) => {
-    if (id === "1") {
-      toast.error("Default context cannot be deleted.");
-      return;
-    }
-
-    setSelectedContext(id);
-    setIsDeleteModalOpen(true);
+  const handleUseInChat = () => {
+    dispatch(selectContext({ id }));
+    router.push("/chat");
   };
 
   const handleDeleteConfirm = () => {
-    if (selectedContext) {
-      dispatch(removeContext({ id: selectedContext }));
-      toast.success("Context deleted successfully.");
-    }
+    dispatch(removeContext({ id }));
+    toast.success("Context deleted successfully.");
   };
 
+  const previewText = content?.length > 140 ? `${content.slice(0, 140)}...` : content;
+
   return (
-    <Card className="relative overflow-hidden transition-all duration-300 hover:shadow-md group">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl font-medium">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground">{content?.length > 100 ? `${content.slice(0, 100)}...` : content}</p>
-      </CardContent>
+    <Card className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card py-5 shadow-none transition-colors hover:border-foreground/20">
+      <div>
+        <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+          <CardTitle className="text-base font-medium leading-snug text-foreground">{title}</CardTitle>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isBuiltIn && (
+              <Badge variant="secondary" className="rounded-md font-mono text-[11px]">
+                Built-in
+              </Badge>
+            )}
+            {isActive && (
+              <Badge className="rounded-md bg-accent-brand/15 font-mono text-[11px] text-accent-brand hover:bg-accent-brand/15">
+                Active
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
 
-      <div className="absolute right-3 top-3 flex gap-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        {/* copy button */}
-
-        <Button
-          onClick={() => {
-            navigator.clipboard.writeText(content);
-            toast.success(`Context copied to clipboard.(${title})`);
-          }}
-          className="h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background cursor-pointer"
-          title="Copy code"
-          aria-label="Copy"
-        >
-          {<Copy className="h-4 w-4 text-black dark:text-white" />}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => handleEdit(id)}
-          className="h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background cursor-pointer"
-          aria-label="Edit"
-        >
-          <Edit className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => handleDeleteClick(id)}
-          className="h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm hover:bg-destructive hover:text-destructive-foreground cursor-pointer"
-          aria-label="Delete"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <CardContent>
+          <p className="text-sm leading-relaxed text-muted-foreground">{previewText}</p>
+        </CardContent>
       </div>
+
+      <CardFooter className="flex items-center justify-between gap-2 border-t border-border pt-3">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={handleUseInChat}
+          className="h-8 cursor-pointer rounded-lg text-xs font-medium active:scale-[0.98]"
+        >
+          <span>Use in Chat</span>
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </Button>
+
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              navigator.clipboard.writeText(content);
+              toast.success(`Context copied to clipboard (${title}).`);
+            }}
+            className="h-8 w-8 cursor-pointer rounded-lg"
+            title="Copy context"
+            aria-label={`Copy ${title}`}
+          >
+            <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Button>
+
+          {!isBuiltIn && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsEditContextModalOpen(true)}
+                className="h-8 w-8 cursor-pointer rounded-lg"
+                title="Edit context"
+                aria-label={`Edit ${title}`}
+              >
+                <Edit className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="h-8 w-8 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                title="Delete context"
+                aria-label={`Delete ${title}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </Button>
+            </>
+          )}
+        </div>
+      </CardFooter>
+
       <EditContextModal
-        contextId={selectedContext}
+        contextId={id}
         isOpen={isEditContextModalOpen}
         onClose={() => setIsEditContextModalOpen(false)}
       />

@@ -166,13 +166,8 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden ">
-      <div className="flex-1 flex h-full overflow-hidden ">
-        <div className=" flex-1 ">
-          <ChatMessages messages={messages} isTyping={isTyping} />
-        </div>
-      </div>
-
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <ChatMessages messages={messages} isTyping={isTyping} onSelectPrompt={handleSendMessage} />
       <ChatInput onSendMessage={handleSendMessage} isTyping={isTyping} />
     </div>
   );

@@ -1,154 +1,65 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
-import { MessageCircle, Plus } from "lucide-react";
-import { HiOutlineLightningBolt } from "react-icons/hi";
-// import { useState } from "react";
+import { BrandMark } from "@/components/home/HomePageHeader";
 import { resetChat } from "@/redux/features/chatSlice";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { Checkbox } from "../ui/checkbox";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../ui/select";
-import NavItem from "./NavItem";
-import { RootState } from "@/redux/store";
-import { setLocalAi, setLocalAiModel } from "@/redux/features/localAISlice";
+import { MessageSquare, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useDispatch } from "react-redux";
+import NavItem from "./NavItem";
 
-export default function Sidebar() {
-  const [localChatAIList, setLocalChatAILis] = useState([]);
-  const [error, setError] = useState<unknown | null>(null);
+interface SidebarProps {
+  onNavigate?: () => void;
+}
 
+export default function Sidebar({ onNavigate }: SidebarProps) {
   const dispatch = useDispatch();
-
   const pathname = usePathname();
-
-  const localModeState = useSelector((state: RootState) => state.localAi.localAi);
-  const localAiModel = useSelector((state: RootState) => state.localAi.localAiModel);
   const router = useRouter();
-  console.log(localAiModel);
 
-  useEffect(() => {
-    const getOllamaModels = async () => {
-      try {
-        const res = await fetch("http://localhost:11434/api/tags");
-        if (!res.ok) {
-          throw new Error("Failed to fetch models");
-        }
-        const data = await res.json();
-        setLocalChatAILis(data?.models || []);
-        // console.log(data);
-      } catch (error: unknown) {
-        console.error("Error fetching models:", error);
-        setError(error);
-      }
-    };
-    // getOllamaModels();
-  }, []);
+  const handleNewChat = () => {
+    if (pathname !== "/chat") {
+      router.push("/chat");
+    }
+    dispatch(resetChat());
+    onNavigate?.();
+  };
 
   return (
-    <div className="h-screen w-64 flex flex-col bg-white dark:bg-[#0A0A0A] text-black dark:text-white border-r border-gray-100 dark:border-gray-700 shadow-lg">
-      {/* Top + Middle */}
-      <div className="flex flex-col flex-grow p-4 overflow-hidden">
-        {/* Logo */}
-        <div
-          className="text-2xl font-bold mb-6 text-center tracking-tight 
-          bg-clip-text text-transparent bg-gradient-to-r from-green-600 to-green-800 
-        "
+    <div className="flex h-full w-full flex-col bg-card text-card-foreground">
+      <div className="flex flex-1 flex-col overflow-y-auto p-4">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="mb-6 flex items-center gap-2.5 px-2 py-1 font-semibold tracking-tight text-foreground"
         >
-          <Link href={"/"}>AIO Chat</Link>
-        </div>
+          <BrandMark />
+          <span className="text-base">AIO Chat</span>
+        </Link>
 
-        {/* Navigation */}
-        <nav className="space-y-2">
-          <NavItem icon={<HiOutlineLightningBolt size={20} />} label="Chat" url="/chat" />
-          <NavItem icon={<MessageCircle size={20} />} label="Contexts" url="/contexts" />
-          {/* <div>
-            <div className="flex items-center gap-2 p-2 mb-2">
-              <Checkbox
-                checked={localModeState}
-                onCheckedChange={() => {
-                  dispatch(setLocalAi(!localModeState));
-                }}
-                id="terms"
-              />
-              <label
-                htmlFor="terms"
-                className=" leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                Select Local Model
-              </label>
-            </div>
-            <div className="pb-2 px-2">
-              <Select
-                disabled={(error ? true : false) || localChatAIList.length === 0 || !localModeState}
-                onValueChange={(value) => dispatch(setLocalAiModel(value))}
-                value={localAiModel}
-              >
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue
-                    placeholder={
-                      error
-                        ? `Ollama not available`
-                        : localChatAIList.length === 0
-                        ? "No local model available"
-                        : "Select an Ai Model"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Models</SelectLabel>
-
-                    {localChatAIList.map(
-                      (
-                        model: {
-                          name: string;
-                          model: string;
-                          modified_at: string;
-                          size: number;
-                          digest: string;
-                          details: {
-                            parent_model: string;
-                            format: string;
-                            family: string;
-                            families: string[];
-                            parameter_size: string;
-                            quantization_level: string;
-                          };
-                        },
-                        index: number
-                      ) => (
-                        <SelectItem key={index} value={model?.model}>
-                          {model?.name}
-                        </SelectItem>
-                      )
-                    )}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          </div> */}
+        <nav className="space-y-1" onClick={onNavigate}>
+          <NavItem
+            icon={<MessageSquare className="h-4 w-4" strokeWidth={1.75} />}
+            label="Chat"
+            url="/chat"
+          />
+          <NavItem
+            icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />}
+            label="Contexts"
+            url="/contexts"
+          />
         </nav>
       </div>
 
-      {/* Footer - always visible */}
-      <div className="p-4 dark:border-gray-700">
-        {
-          <button
-            onClick={() => {
-              if (pathname !== "/chat") {
-                router.push("/chat");
-              }
-              dispatch(resetChat());
-            }}
-            className="w-full cursor-pointer flex items-center justify-center gap-2 transition rounded-xl py-2 px-4 font-semibold border"
-          >
-            <Plus size={18} />
-            New Chat
-          </button>
-        }
+      <div className="border-t border-border p-4">
+        <button
+          type="button"
+          onClick={handleNewChat}
+          className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent active:scale-[0.98]"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          <span>New Chat</span>
+        </button>
       </div>
     </div>
   );

@@ -2,13 +2,11 @@ import Footer from "@/components/home/Footer";
 import HomePageHeader from "@/components/home/HomePageHeader";
 import React from "react";
 
-// seo
-
 function HomePageLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:text-white ">
+    <div className="min-h-dvh flex flex-col bg-background text-foreground">
       <HomePageHeader />
-      {children}
+      <main className="flex-1">{children}</main>
       <Footer />
     </div>
   );

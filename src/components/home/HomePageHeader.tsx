@@ -1,25 +1,53 @@
 "use client";
-import { Menu, MessageCircle, X } from "lucide-react";
+
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ThemeChange from "../shared/ThemeChange";
 
+export function BrandMark() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect
+        x="1.5"
+        y="1.5"
+        width="17"
+        height="17"
+        rx="4.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M6 7.5H14M6 10.5H11"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="13.5" cy="13" r="1.5" className="fill-accent-brand" />
+    </svg>
+  );
+}
+
 function HomePageHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const headerRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
 
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen((prev) => !prev);
-  };
-
-  // Handle clicks outside the header
   useEffect(() => {
+    if (!mobileMenuOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
-      if (mobileMenuOpen && headerRef.current && !headerRef.current.contains(event.target as Node)) {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
         setMobileMenuOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
@@ -29,84 +57,109 @@ function HomePageHeader() {
   return (
     <header
       ref={headerRef}
-      className="border-b bg-white/80 dark:bg-black backdrop-blur-sm dark:border-gray-800 relative z-10"
+      className="sticky top-0 z-40 h-16 border-b border-border bg-background/85 backdrop-blur-md"
     >
-      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-green-800 rounded-lg flex items-center justify-center">
-            <MessageCircle className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-slate-900 dark:text-white">AIO Chat</span>
-        </div>
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground"
+        >
+          <BrandMark />
+          <span className="text-base">AIO Chat</span>
+        </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-6">
-          {" "}
+        <nav className="hidden items-center gap-6 md:flex">
           <Link
-            href="#about"
-            className="text-slate-600 cursor-pointer hover:text-slate-900 dark:text-gray-300 dark:hover:text-white transition-colors"
+            href="#capabilities"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            About
+            Capabilities
           </Link>
           <Link
-            href="#features"
-            className="text-slate-600 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white transition-colors"
+            href="#workflow"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            Features
+            Workflow
           </Link>
           <Link
-            prefetch={true}
-            href={"/chat"}
-            className="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
+            href="/contexts"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            Get Started
+            Contexts
           </Link>
-          <ThemeChange />
+          <div className="flex items-center gap-2 pl-2">
+            <ThemeChange />
+            <Link
+              prefetch={true}
+              href="/chat"
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
+            >
+              Open Workspace
+            </Link>
+          </div>
         </nav>
 
-        {/* Mobile Menu Button */}
-        <div className="flex items-center space-x-4 md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
           <ThemeChange />
-          <button onClick={toggleMobileMenu} className="p-2 text-slate-700 dark:text-gray-300 focus:outline-none">
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-accent"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <Menu className="h-4 w-4" strokeWidth={1.75} />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {
-        <div
-          className={`md:hidden absolute w-full transition-all duration-500 bg-white dark:bg-gray-900 border-b dark:border-gray-800 py-4 px-4 shadow-lg ${
-            mobileMenuOpen ? "top-[73px] left-0 opacity-100" : "-top-[200px] left-0 opacity-0"
-          }`}
-        >
-          <nav className="flex flex-col space-y-4">
-            <Link
-              href="#about"
-              className="text-slate-600 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              About
-            </Link>
-            <Link
-              href="#features"
-              className="text-slate-600 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Features
-            </Link>
-
-            <Link
-              prefetch={true}
-              href={"/chat"}
-              className="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors inline-block text-center"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Get Started
-            </Link>
-          </nav>
-        </div>
-      }
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="border-b border-border bg-background px-4 py-4 shadow-sm md:hidden"
+          >
+            <nav className="flex flex-col gap-3">
+              <Link
+                href="#capabilities"
+                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Capabilities
+              </Link>
+              <Link
+                href="#workflow"
+                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Workflow
+              </Link>
+              <Link
+                href="/contexts"
+                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Contexts
+              </Link>
+              <Link
+                prefetch={true}
+                href="/chat"
+                className="mt-1 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground transition-transform active:scale-[0.98]"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Open Workspace
+              </Link>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

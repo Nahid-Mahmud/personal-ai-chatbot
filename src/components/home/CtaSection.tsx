@@ -1,29 +1,28 @@
 import Link from "next/link";
+import { RevealBlock } from "./MotionPrimitives";
 
 export default function CtaSection() {
   return (
-    <section className="container mx-auto px-4 py-20 text-center">
-      <div className="max-w-3xl mx-auto">
-        <h2 className="text-4xl font-bold text-slate-900 mb-6 dark:text-slate-100">
-          Ready to Transform Your AI Experience?
-        </h2>
-        <p className="text-xl text-slate-600 mb-8 dark:text-slate-400">
-          Join thousands of professionals using AIO Chat for smarter conversations
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+    <section className="border-t border-border py-16 md:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <RevealBlock className="flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-card p-8 md:flex-row md:items-center md:p-12">
+          <div className="max-w-[55ch] space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+              Start a context-aware session
+            </h2>
+            <p className="text-base leading-relaxed text-muted-foreground">
+              Configure your system prompt once and switch models mid-workflow.
+            </p>
+          </div>
+
           <Link
             prefetch={true}
-            href={"/chat"}
-            className="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors inline-block text-center"
+            href="/chat"
+            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-accent-brand px-6 text-sm font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
           >
-            Get Started Free
+            Open Workspace
           </Link>
-
-          {/* <Button variant="outline" size="lg" className="text-lg px-8 py-3">
-            Schedule Demo
-          </Button> */}
-        </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-4">No credit card required • 100% Free</p>
+        </RevealBlock>
       </div>
     </section>
   );
