@@ -41,17 +41,18 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   }, [conversations]);
 
   const handleNewChat = () => {
+    dispatch(createConversation());
     if (pathname !== "/chat") {
       router.push("/chat");
     }
-    dispatch(createConversation());
     onNavigate?.();
   };
 
   const handleSelectConversation = (id: string) => {
     dispatch(selectConversation({ id }));
-    if (pathname !== "/chat") {
-      router.push("/chat");
+    const targetPath = `/chat/${id}`;
+    if (pathname !== targetPath) {
+      router.push(targetPath);
     }
     onNavigate?.();
   };
@@ -111,6 +112,15 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                       onClick={(e) => {
                         e.stopPropagation();
                         dispatch(deleteConversation({ id: conv.id }));
+                        if (pathname === `/chat/${conv.id}`) {
+                          const remaining = conversations.filter((c) => c.id !== conv.id);
+                          const next = remaining[0];
+                          if (!next || !next.messages.some((m) => m.role === "user")) {
+                            router.replace("/chat");
+                          } else {
+                            router.replace(`/chat/${next.id}`);
+                          }
+                        }
                       }}
                       className="shrink-0 cursor-pointer rounded p-1 text-muted-foreground opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                     >

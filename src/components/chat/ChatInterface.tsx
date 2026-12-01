@@ -8,8 +8,9 @@ import { ChatMessages } from "./ChatMessages";
 import { DEFAULT_MODEL_ID } from "@/data/models";
 import { RootState } from "@/redux/store";
 import { callOpenRouter } from "@/utils/callOpenRouter";
+import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
-import { addMessage, appendMessageContent } from "@/redux/features/chatSlice";
+import { addMessage, appendMessageContent, selectConversation } from "@/redux/features/chatSlice";
 import { callOllama } from "@/utils/callOllamaLocalAI";
 import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 import { toast } from "react-toastify";
@@ -27,9 +28,11 @@ function createTimestamp(): string {
 }
 
 const EMPTY_MESSAGES: Message[] = [];
+const EMPTY_CONVERSATIONS: Conversation[] = [];
 
-export function ChatInterface() {
+export function ChatInterface({ conversationId }: { conversationId?: string } = {}) {
   const dispatch = useDispatch();
+  const router = useRouter();
   const [isTyping, setIsTyping] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -37,17 +40,32 @@ export function ChatInterface() {
   const localAiModel = useSelector((state: RootState) => state.localAi.localAiModel);
 
   // Get active conversation messages from Redux store
+  const conversations: Conversation[] = useSelector(
+    (state: RootState) => state.chat?.conversations ?? EMPTY_CONVERSATIONS
+  );
   const activeConversationId: string | undefined = useSelector(
     (state: RootState) => state.chat?.activeConversationId
   );
   const activeConversation: Conversation | undefined = useSelector((state: RootState) => {
-    const conversations: Conversation[] | undefined = state.chat?.conversations;
-    if (!conversations || conversations.length === 0) return undefined;
-    return conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0];
+    const list: Conversation[] | undefined = state.chat?.conversations;
+    if (!list || list.length === 0) return undefined;
+    return list.find((c) => c.id === state.chat?.activeConversationId) ?? list[0];
   });
   const messages = activeConversation?.messages ?? EMPTY_MESSAGES;
   const contextsFormReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
+
+  useEffect(() => {
+    if (!conversationId) return;
+    const exists = conversations.some((c) => c.id === conversationId);
+    if (exists) {
+      if (activeConversationId !== conversationId) {
+        dispatch(selectConversation({ id: conversationId }));
+      }
+    } else if (conversations.length > 0) {
+      router.replace("/chat");
+    }
+  }, [conversationId, conversations, activeConversationId, dispatch, router]);
 
   useEffect(() => {
     return () => {
@@ -77,6 +95,16 @@ export function ChatInterface() {
     };
 
     dispatch(addMessage(userMessage));
+    const targetConversationId = activeConversation?.id ?? activeConversationId;
+    if (
+      !conversationId &&
+      targetConversationId &&
+      typeof window !== "undefined" &&
+      window.location.pathname === "/chat"
+    ) {
+      // Update the URL without triggering a Next.js route transition that would unmount ChatInterface and abort the stream.
+      window.history.replaceState(null, "", `/chat/${targetConversationId}`);
+    }
     setIsTyping(true);
 
     const abortController = new AbortController();
