@@ -3,6 +3,15 @@ export interface Message {
   role: "user" | "system";
   content: string;
   timestamp: string;
+  isError?: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Context {

@@ -3,7 +3,7 @@
 
 import { cn } from "@/lib/utils";
 import { Message } from "@/types/chat";
-import { Check, Copy, Terminal, User } from "lucide-react";
+import { AlertCircle, Check, Copy, Terminal, User } from "lucide-react";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -81,8 +81,19 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
 
   return (
     <div className="group flex items-start gap-3.5">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-lg border border-border bg-card text-accent-brand">
-        <Terminal className="h-4 w-4" strokeWidth={1.75} />
+      <div
+        className={cn(
+          "mt-0.5 flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-lg border bg-card",
+          message.isError
+            ? "border-destructive/30 text-destructive"
+            : "border-border text-accent-brand"
+        )}
+      >
+        {message.isError ? (
+          <AlertCircle className="h-4 w-4" strokeWidth={1.75} />
+        ) : (
+          <Terminal className="h-4 w-4" strokeWidth={1.75} />
+        )}
       </div>
 
       <div className="min-w-0 flex-1 space-y-2">
@@ -91,7 +102,16 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
           {formattedTime && <span className="text-muted-foreground">{formattedTime}</span>}
         </div>
 
-        <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
+        {message.isError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm leading-relaxed text-foreground"
+          >
+            {message.content}
+          </div>
+        ) : (
+          <>
+            <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
           <Markdown
             remarkPlugins={[remarkGfm]}
             components={{
@@ -275,6 +295,8 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
             )}
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

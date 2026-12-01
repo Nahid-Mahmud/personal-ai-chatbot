@@ -3,7 +3,7 @@
 import { Message } from "@/types/chat";
 
 export async function callOllama(
-  messages: Message[],
+  messages: Pick<Message, "role" | "content">[],
   model: string = "qwen2.5-coder:7b",
   context?: string, // optional system-level context
   onChunk?: (chunk: string) => void,
@@ -84,7 +84,7 @@ export async function callOllama(
     if (error instanceof Error && error.name === "AbortError") {
       throw error;
     }
-    console.error("Error calling Ollama:", error);
+    console.warn("Ollama request failed:", error);
     throw error;
   }
 }

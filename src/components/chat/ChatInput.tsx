@@ -50,7 +50,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   return (
     <div className="shrink-0 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:px-6">
       <form onSubmit={handleSubmit} className="mx-auto max-w-3xl">
-        <div className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring/40">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring/40">
           <Textarea
             ref={textareaRef}
             value={message}
@@ -59,7 +59,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
             placeholder="Ask a question or paste code..."
             aria-label="Message prompt"
             rows={1}
-            className="min-h-[44px] max-h-[200px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="min-h-9 max-h-[200px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             disabled={isTyping}
           />
           {isTyping && onStopGenerating ? (

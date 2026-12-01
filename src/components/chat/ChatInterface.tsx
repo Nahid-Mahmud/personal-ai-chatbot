@@ -1,16 +1,17 @@
 "use client";
 
-import { Message } from "@/types/chat";
-import { useRef, useState } from "react";
+import { Conversation, Message } from "@/types/chat";
+import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { ChatMessages } from "./ChatMessages";
 
 import { DEFAULT_MODEL_ID } from "@/data/models";
 import { RootState } from "@/redux/store";
-import { callOpenRouter, OpenRouterError } from "@/utils/callOpenRouter";
+import { callOpenRouter } from "@/utils/callOpenRouter";
 import { useSelector, useDispatch } from "react-redux";
 import { addMessage, appendMessageContent } from "@/redux/features/chatSlice";
 import { callOllama } from "@/utils/callOllamaLocalAI";
+import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 import { toast } from "react-toastify";
 
 function createTimestamp(): string {
@@ -25,6 +26,8 @@ function createTimestamp(): string {
   });
 }
 
+const EMPTY_MESSAGES: Message[] = [];
+
 export function ChatInterface() {
   const dispatch = useDispatch();
   const [isTyping, setIsTyping] = useState(false);
@@ -33,10 +36,26 @@ export function ChatInterface() {
   const useLocalAi = useSelector((state: RootState) => state.localAi.localAi);
   const localAiModel = useSelector((state: RootState) => state.localAi.localAiModel);
 
-  // Get messages from Redux store
-  const messages = useSelector((state: RootState) => state.chat.messages);
+  // Get active conversation messages from Redux store
+  const activeConversationId: string | undefined = useSelector(
+    (state: RootState) => state.chat?.activeConversationId
+  );
+  const activeConversation: Conversation | undefined = useSelector((state: RootState) => {
+    const conversations: Conversation[] | undefined = state.chat?.conversations;
+    if (!conversations || conversations.length === 0) return undefined;
+    return conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0];
+  });
+  const messages = activeConversation?.messages ?? EMPTY_MESSAGES;
   const contextsFormReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      setIsTyping(false);
+    };
+  }, [activeConversationId]);
 
   const handleStopGenerating = () => {
     abortControllerRef.current?.abort();
@@ -149,25 +168,21 @@ export function ChatInterface() {
         return;
       }
 
-      let errorText = "Sorry, I encountered an unexpected error. Please try again.";
-      if (error instanceof OpenRouterError && error.status === 429) {
-        errorText = "Rate limit reached on OpenRouter free tier. Please try again shortly.";
-      } else if (error instanceof Error && error.message) {
-        errorText = `Error: ${error.message}`;
-      }
+      const errorText = getFriendlyErrorMessage(error, useLocalAi);
 
       if (hasCreatedAssistantMessage) {
-        dispatch(appendMessageContent({ id: assistantId, chunk: `\n\n${errorText}` }));
+        dispatch(appendMessageContent({ id: assistantId, chunk: `\n\n_${errorText}_` }));
       } else {
         const errorMessage: Message = {
           id: Date.now().toString(),
           role: "system",
           content: errorText,
           timestamp: createTimestamp(),
+          isError: true,
         };
         dispatch(addMessage(errorMessage));
       }
-      console.error("Error getting response:", error);
+      console.warn("Chat request failed:", error);
     } finally {
       abortControllerRef.current = null;
       setIsTyping(false);

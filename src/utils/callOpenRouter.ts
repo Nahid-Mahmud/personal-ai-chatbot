@@ -81,7 +81,7 @@ export async function callOpenRouter(
     if (error instanceof Error && error.name === "AbortError") {
       throw error;
     }
-    console.error("Error calling OpenRouter:", error);
+    console.warn("OpenRouter request failed:", error);
     throw error;
   }
 }

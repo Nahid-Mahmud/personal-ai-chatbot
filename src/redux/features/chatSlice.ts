@@ -1,48 +1,125 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { Message } from "@/types/chat";
+import { Conversation, Message } from "@/types/chat";
 
-interface ChatState {
-  messages: Message[];
+export interface ChatState {
+  conversations: Conversation[];
+  activeConversationId: string;
 }
 
+const DEFAULT_CONVERSATION_TITLE = "New Chat";
+
+function createDefaultGreetingMessage(): Message {
+  return {
+    id: "1",
+    role: "system",
+    content: "Hello! How can I assist you today?",
+    // add time with date bd time gmt +6
+    timestamp: new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }),
+  };
+}
+
+export function deriveTitleFromMessage(content: string): string {
+  const normalized = content.trim().replace(/\s+/g, " ");
+  if (!normalized) {
+    return DEFAULT_CONVERSATION_TITLE;
+  }
+  return normalized.length > 42 ? `${normalized.slice(0, 42)}...` : normalized;
+}
+
+export function createEmptyConversation(id?: string, timestamp?: number): Conversation {
+  const now = timestamp ?? Date.now();
+  return {
+    id: id ?? now.toString(),
+    title: DEFAULT_CONVERSATION_TITLE,
+    messages: [createDefaultGreetingMessage()],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+const defaultConversation = createEmptyConversation("default-chat", 0);
+
 const initialState: ChatState = {
-  messages: [
-    {
-      id: "1",
-      role: "system",
-      content: "Hello! How can I assist you today?",
-      // add time with date bd time gmt +6
-      timestamp: new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }),
-    },
-  ],
+  conversations: [defaultConversation],
+  activeConversationId: defaultConversation.id,
 };
 
 const chatSlice = createSlice({
   name: "chat",
   initialState,
   reducers: {
-    addMessage: (state, action: PayloadAction<Message>) => {
-      state.messages.push(action.payload);
+    createConversation: (state) => {
+      const active = state.conversations.find((c) => c.id === state.activeConversationId);
+      if (active && !active.messages.some((m) => m.role === "user")) {
+        return;
+      }
+      const next = createEmptyConversation();
+      state.conversations.unshift(next);
+      state.activeConversationId = next.id;
     },
-    appendMessageContent: (state, action: PayloadAction<{ id: string; chunk: string }>) => {
-      const message = state.messages.find((m) => m.id === action.payload.id);
-      if (message) {
-        message.content += action.payload.chunk;
+    selectConversation: (state, action: PayloadAction<{ id: string }>) => {
+      const target = state.conversations.find((c) => c.id === action.payload.id);
+      if (target) {
+        state.activeConversationId = target.id;
       }
     },
-    resetChat: (state) => {
-      state.messages = [...initialState.messages];
+    deleteConversation: (state, action: PayloadAction<{ id: string }>) => {
+      state.conversations = state.conversations.filter((c) => c.id !== action.payload.id);
+      if (state.conversations.length === 0) {
+        const fresh = createEmptyConversation();
+        state.conversations.push(fresh);
+        state.activeConversationId = fresh.id;
+        return;
+      }
+      if (state.activeConversationId === action.payload.id) {
+        state.activeConversationId = state.conversations[0].id;
+      }
+    },
+    addMessage: (state, action: PayloadAction<Message>) => {
+      let conversation =
+        state.conversations.find((c) => c.id === state.activeConversationId) ?? state.conversations[0];
+      if (!conversation) {
+        conversation = createEmptyConversation();
+        state.conversations.unshift(conversation);
+        state.activeConversationId = conversation.id;
+      }
+      conversation.messages.push(action.payload);
+      conversation.updatedAt = Date.now();
+      if (action.payload.role === "user" && conversation.title === DEFAULT_CONVERSATION_TITLE) {
+        conversation.title = deriveTitleFromMessage(action.payload.content);
+      }
+    },
+    appendMessageContent: (state, action: PayloadAction<{ id: string; chunk: string }>) => {
+      const active = state.conversations.find((c) => c.id === state.activeConversationId);
+      const ordered = active
+        ? [active, ...state.conversations.filter((c) => c.id !== active.id)]
+        : state.conversations;
+
+      for (const conversation of ordered) {
+        const message = conversation.messages.find((m) => m.id === action.payload.id);
+        if (message) {
+          message.content += action.payload.chunk;
+          conversation.updatedAt = Date.now();
+          return;
+        }
+      }
     },
   },
 });
 
-export const { addMessage, appendMessageContent, resetChat } = chatSlice.actions;
+export const {
+  createConversation,
+  selectConversation,
+  deleteConversation,
+  addMessage,
+  appendMessageContent,
+} = chatSlice.actions;
 export default chatSlice.reducer;
