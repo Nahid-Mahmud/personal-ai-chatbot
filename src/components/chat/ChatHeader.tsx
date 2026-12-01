@@ -3,7 +3,7 @@
 import { useAppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AI_MODELS, DEFAULT_MODEL_ID } from "@/data/models";
+import { DEFAULT_MODEL_ID } from "@/data/models";
 import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
 import { RootState } from "@/redux/store";
@@ -22,7 +22,6 @@ export function ChatHeader() {
   const selectedModelFromReduxStore = useSelector((state: RootState) => state.model.model);
   const contextsFromReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
-  const useLocalAi = useSelector((state: RootState) => state.localAi.localAi);
 
   const dispatch = useDispatch();
 
@@ -31,7 +30,7 @@ export function ChatHeader() {
   }, []);
 
   useEffect(() => {
-    if (!selectedModelFromReduxStore) {
+    if (selectedModelFromReduxStore !== DEFAULT_MODEL_ID) {
       dispatch(setModel({ model: DEFAULT_MODEL_ID }));
     }
   }, [selectedModelFromReduxStore, dispatch]);
@@ -46,11 +45,6 @@ export function ChatHeader() {
     dispatch(selectContext({ id: contextId }));
   };
 
-  const handleModelChange = (model: string) => {
-    dispatch(setModel({ model }));
-  };
-
-  const activeModelValue = mounted ? selectedModelFromReduxStore || DEFAULT_MODEL_ID : "";
   const activeContextValue = mounted ? selectedContextFromReduxStore || "" : "";
 
   return (
@@ -69,19 +63,6 @@ export function ChatHeader() {
               <Menu className="h-4 w-4" strokeWidth={1.75} />
             </Button>
           )}
-
-          <Select disabled={useLocalAi || !mounted} value={activeModelValue} onValueChange={handleModelChange}>
-            <SelectTrigger className="h-9 w-full rounded-lg sm:w-[230px]" aria-label="Select AI model">
-              <SelectValue placeholder="Select model" />
-            </SelectTrigger>
-            <SelectContent>
-              {AI_MODELS.map((model) => (
-                <SelectItem key={model.id} value={model.model}>
-                  {model.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
 
           <div className="flex w-full items-center gap-1.5 sm:w-auto">
             <Select disabled={!mounted} value={activeContextValue} onValueChange={handleContextChange}>

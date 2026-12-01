@@ -43,9 +43,9 @@ export const CAPABILITY_TILES: CapabilityTile[] = [
   },
   {
     id: "openrouter-catalog",
-    title: "Four Models, One Context Pipeline",
+    title: "Automatic Free-Tier Routing",
     description:
-      "Switch models from the header without losing thread history or active system instructions.",
+      "Requests route automatically via OpenRouter's Free Models Router without manual model switching.",
     span: "wide",
     kind: "models",
   },
@@ -77,8 +77,8 @@ export const ARCHITECTURE_SPECS: ArchitectureSpecGroup[] = [
     summary: "Built for technical reading, code review, and rapid model comparison.",
     items: [
       {
-        label: "OpenRouter Routing",
-        detail: "Switch between Liquid, Arcee, NVIDIA NeMoTron, and Qwen2.5 directly from the top bar.",
+        label: "OpenRouter Auto-Routing",
+        detail: "Automatically routes prompts through openrouter/free to an available free-tier model.",
       },
       {
         label: "Local Ollama Support",

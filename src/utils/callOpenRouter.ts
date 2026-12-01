@@ -3,19 +3,27 @@ type Message = {
   content: string;
 };
 
-const API_KEY = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
+/**
+ * Error thrown by callOpenRouter with an optional HTTP status code from /api/chat.
+ */
+export class OpenRouterError extends Error {
+  readonly status?: number;
 
-export async function callOpenRouter(messages: Message[], model: string) {
-  if (!API_KEY) {
-    throw new Error("API key is not set");
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "OpenRouterError";
+    this.status = status;
   }
+}
+
+/**
+ * Sends chat messages to the server-side /api/chat proxy and returns the assistant content.
+ */
+export async function callOpenRouter(messages: Message[], model: string): Promise<string> {
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("/api/chat", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${API_KEY}`,
-        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL || window.location.origin,
-        "X-Title": "Personal Chatbot",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -24,13 +32,17 @@ export async function callOpenRouter(messages: Message[], model: string) {
       }),
     });
 
+    const data = (await response.json().catch(() => null)) as { content?: unknown; error?: string } | null;
+
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || "Failed to get response");
+      throw new OpenRouterError(data?.error || `Request failed with status ${response.status}`, response.status);
     }
 
-    const data = await response.json();
-    return data.choices[0].message.content;
+    if (typeof data?.content !== "string" || data.content.length === 0) {
+      throw new OpenRouterError("Received an empty response from /api/chat.");
+    }
+
+    return data.content;
   } catch (error) {
     console.error("Error calling OpenRouter:", error);
     throw error;

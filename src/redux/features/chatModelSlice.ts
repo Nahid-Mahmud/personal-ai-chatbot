@@ -1,3 +1,4 @@
+import { DEFAULT_MODEL_ID } from "@/data/models";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ChatModelState {
@@ -5,7 +6,7 @@ interface ChatModelState {
 }
 
 const initialState: ChatModelState = {
-  model: null,
+  model: DEFAULT_MODEL_ID,
 };
 
 const chatModelSlice = createSlice({
@@ -16,7 +17,7 @@ const chatModelSlice = createSlice({
       state.model = action.payload.model;
     },
     resetModel: (state) => {
-      state.model = null;
+      state.model = DEFAULT_MODEL_ID;
     },
   },
 });

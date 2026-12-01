@@ -5,8 +5,9 @@ import { useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { ChatMessages } from "./ChatMessages";
 
+import { DEFAULT_MODEL_ID } from "@/data/models";
 import { RootState } from "@/redux/store";
-import { callOpenRouter } from "@/utils/callOpenRouter";
+import { callOpenRouter, OpenRouterError } from "@/utils/callOpenRouter";
 import { useSelector, useDispatch } from "react-redux";
 import { addMessage } from "@/redux/features/chatSlice";
 import { callOllama } from "@/utils/callOllamaLocalAI";
@@ -23,7 +24,6 @@ export function ChatInterface() {
   const messages = useSelector((state: RootState) => state.chat.messages);
   const contextsFormReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
-  const selectedModel = useSelector((state: RootState) => state.model.model);
 
   const handleSendMessage = async (content: string) => {
     if (!content.trim()) return;
@@ -97,8 +97,8 @@ export function ChatInterface() {
         // console.log("Response from local AI:", responseContent);
         // return;
       } else {
-        // Use OpenRouter
-        responseContent = await callOpenRouter(apiMessages, selectedModel);
+        // Use OpenRouter Free Models Router
+        responseContent = await callOpenRouter(apiMessages, DEFAULT_MODEL_ID);
       }
 
       const assistantMessage: Message = {
@@ -118,13 +118,17 @@ export function ChatInterface() {
 
       dispatch(addMessage(assistantMessage));
     } catch (error) {
-      console.log(error);
-      // Handle error
+      let errorText = "Sorry, I encountered an unexpected error. Please try again.";
+      if (error instanceof OpenRouterError && error.status === 429) {
+        errorText = "Rate limit reached on OpenRouter free tier. Please try again shortly.";
+      } else if (error instanceof Error && error.message) {
+        errorText = `Error: ${error.message}`;
+      }
+
       const errorMessage: Message = {
         id: Date.now().toString(),
         role: "system",
-        // content: "Sorry, I encountered an error. Please try again later.",
-        content: "Todays Limit Reached. Please try again tomorrow.(Free Tier)",
+        content: errorText,
         timestamp: new Date().toLocaleDateString("en-US", {
           year: "numeric",
           month: "2-digit",

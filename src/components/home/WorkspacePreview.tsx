@@ -1,9 +1,9 @@
 "use client";
 
-import { AI_MODELS } from "@/data/models";
+import { AI_MODELS, DEFAULT_MODEL_ID } from "@/data/models";
 import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -33,16 +33,15 @@ const CONTEXT_PRESETS = [
 ];
 
 export function WorkspacePreview() {
-  const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].model);
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
   const dispatch = useDispatch();
   const router = useRouter();
 
   const activePreset = CONTEXT_PRESETS[selectedPresetIndex];
-  const activeModelObj = AI_MODELS.find((m) => m.model === selectedModel) ?? AI_MODELS[0];
+  const defaultRouter = AI_MODELS[0];
 
   const handleLaunch = () => {
-    dispatch(setModel({ model: selectedModel }));
+    dispatch(setModel({ model: DEFAULT_MODEL_ID }));
     dispatch(selectContext({ id: activePreset.id }));
     router.push("/chat");
   };
@@ -94,30 +93,9 @@ export function WorkspacePreview() {
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {AI_MODELS.map((model) => {
-            const active = model.model === selectedModel;
-            return (
-              <button
-                key={model.id}
-                type="button"
-                onClick={() => setSelectedModel(model.model)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                  active
-                    ? "border-accent-brand bg-accent-brand/10 text-foreground"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {active && <Check className="h-3 w-3 text-accent-brand" strokeWidth={2} />}
-                <span>{model.provider}</span>
-              </button>
-            );
-          })}
-        </div>
-
         <div className="rounded-lg border border-border bg-background p-3.5 text-xs leading-relaxed">
           <p className="font-mono text-[11px] text-muted-foreground">
-            {activeModelObj.name} ({activeModelObj.contextWindow})
+            {defaultRouter.name} ({defaultRouter.model})
           </p>
           <p className="mt-1.5 font-medium text-foreground">{activePreset.prompt}</p>
           <ul className="mt-2 space-y-1 text-muted-foreground">

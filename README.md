@@ -47,9 +47,9 @@ Create a .env.local file in your project root with the following variables:
 # Base URL for backend API (just put anything for now)
 NEXT_PUBLIC_BASE_URL="your-backend-url"
 
-# OpenRouter API Key for AI model access
+# Server-side OpenRouter API Key for AI model access (used by /api/chat, never expose with NEXT_PUBLIC_)
 # Get your API key from https://openrouter.ai/
-NEXT_PUBLIC_OPENROUTER_API_KEY="your-openrouter-api-key"
+OPENROUTER_API_KEY="your-openrouter-api-key"
 ```
 
 ## Getting an OpenRouter API Key

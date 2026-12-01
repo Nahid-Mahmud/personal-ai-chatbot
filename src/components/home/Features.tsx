@@ -81,16 +81,9 @@ export default function Features() {
               <h3 className="text-lg font-medium text-foreground">{modelsTile.title}</h3>
               <p className="max-w-[55ch] text-sm leading-relaxed text-muted-foreground">{modelsTile.description}</p>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {AI_MODELS.map((model) => (
-                <div
-                  key={model.id}
-                  className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-xs"
-                >
-                  <span className="font-medium text-foreground">{model.name}</span>
-                  <span className="font-mono text-muted-foreground">{model.contextWindow}</span>
-                </div>
-              ))}
+            <div className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-xs">
+              <span className="font-medium text-foreground">{AI_MODELS[0].name}</span>
+              <span className="font-mono text-muted-foreground">{AI_MODELS[0].model}</span>
             </div>
           </RevealBlock>
         </div>
