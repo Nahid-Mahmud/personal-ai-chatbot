@@ -1,107 +1,138 @@
-A powerful Next.js-based AI chatbot application with support for multiple AI models and contextual conversations.
+# Personal AI Chatbot
+
+A Next.js App Router AI chatbot application powered by OpenRouter's Free Models Router, featuring reusable system contexts, multi-conversation persistence, streaming responses, and multimodal image and PDF attachments.
 
 ## Key Features
 
-- **Multiple AI Models**: Choose from various AI models including Meta's Llama 3.2, Google's LearnLM, Qwen2.5, and more
-- **Context Management**: Create, edit, and manage conversation contexts for more targeted AI responses
-- **Responsive Design**: Works seamlessly on mobile, tablet, and desktop devices
-- **Dark/Light Mode**: Toggle between light and dark themes for comfortable viewing
-- **Markdown Support**: AI responses render with rich markdown formatting including code blocks, lists, and more
+- **OpenRouter Auto-Routing**: Routes requests through OpenRouter's Free Models Router (`openrouter/free`, 200k context window) without manual model switching
+- **Streaming Responses & Abort**: Real-time SSE response streaming with frame-batched updates, pinned auto-scroll, and one-click generation stop
+- **Multimodal Attachments**:
+  - **Images**: Attach up to 4 images per message (8 per request) in PNG, JPEG, WebP, or GIF format; automatically resized and compressed client-side (max 1600px, <= 750 KB processed, <= 10 MB raw), stored in IndexedDB, and viewable in a lightbox
+  - **PDFs**: Attach 1 PDF per message/request (up to 2 MB) for document analysis
+- **Context Management**: Create, edit, and switch between reusable system contexts from the `/contexts` library or directly from the chat header
+- **Conversation Persistence & URL Routing**: Multi-thread chat history with dedicated routes (`/chat`, `/chat/[id]`) persisted locally in `localStorage` via Redux Persist
+- **Rich Markdown & Code Rendering**: GitHub Flavored Markdown (tables, lists, blockquotes) via `react-markdown` + `remark-gfm`, with syntax-highlighted code blocks and copy-to-clipboard via `react-syntax-highlighter`
+- **Responsive Design & Dark/Light Mode**: Mobile-friendly sidebar navigation and `next-themes` theme switching
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15.3 with React 19
-- **Styling**: TailwindCSS 4.0
-- **State Management**: Redux with Redux Persist
-- **UI Components**: ShadCn
-- **Code Highlighting**: React Syntax Highlighter
-- **Theme Management**: next-themes
-- **Notifications**: react-toastify
+- **Framework**: Next.js 15.3 (App Router) with React 19 & TypeScript 5
+- **Styling**: Tailwind CSS 4 with `tw-animate-css`
+- **UI Components**: shadcn/ui & Radix UI primitives
+- **State Management**: Redux Toolkit with Redux Persist (`localStorage`) + IndexedDB image storage
+- **Animations & Icons**: Framer Motion, Lucide React, React Icons
+- **Markdown & Code Highlighting**: `react-markdown`, `remark-gfm`, `react-syntax-highlighter`
+- **Theme & Notifications**: `next-themes`, `react-toastify`
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+ (20+ recommended)
+- `npm`, `pnpm`, `yarn`, or `bun`
+
+### Installation & Development
+
+1. Install dependencies:
+
+```bash
+npm install
+# or
+pnpm install
+```
+
+2. Configure environment variables (see [Environment Configuration](#environment-configuration)).
+
+3. Run the development server:
 
 ```bash
 npm run dev
 # or
-yarn dev
-# or
 pnpm dev
+# or
+yarn dev
 # or
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the application.
+Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
 
+### Available Scripts
 
-# Environment Configuration
+- `npm run dev` — Start the Next.js development server with Turbopack
+- `npm run build` — Build the production application
+- `npm run start` — Start the production server
+- `npm run lint` — Run ESLint
 
-This project requires some environment variables to be set up for proper functionality, particularly for API connectivity.
+## Environment Configuration
 
-## Required Environment Variables
-
-Create a .env.local file in your project root with the following variables:
+Create a `.env.local` file in the project root with the following variables:
 
 ```bash
-# Base URL for backend API (just put anything for now)
-NEXT_PUBLIC_BASE_URL="your-backend-url"
-
-# Server-side OpenRouter API Key for AI model access (used by /api/chat, never expose with NEXT_PUBLIC_)
+# Server-side OpenRouter API Key (used by /api/chat; never prefix with NEXT_PUBLIC_)
 # Get your API key from https://openrouter.ai/
 OPENROUTER_API_KEY="your-openrouter-api-key"
+
+# Base URL required by Redux RTK Query baseApi (e.g., http://localhost:3000)
+NEXT_PUBLIC_BASE_URL="http://localhost:3000"
+
+# Optional: Site URL sent as HTTP-Referer to OpenRouter (defaults to request origin or http://localhost:3000)
+# NEXT_PUBLIC_SITE_URL="https://your-domain.com"
 ```
 
-## Getting an OpenRouter API Key
+### Getting an OpenRouter API Key
 
 1. Visit [OpenRouter](https://openrouter.ai/)
 2. Create an account or sign in
 3. Navigate to your API settings
 4. Generate a new API key
-5. Copy the key to your .env.local file
+5. Copy the key into `OPENROUTER_API_KEY` in `.env.local`
 
-## Important Security Note
+### Security Notes
 
-- Never commit your .env.local file to version control
-- The .env.local file is already included in .gitignore
-- For production deployment, set these environment variables in your hosting platform (Vercel, Netlify, etc.)
-
-## Model Availability
-
-The available AI models in the application are provided through OpenRouter's API. Different models may have different usage tiers and costs. Refer to the OpenRouter documentation for current model availability and pricing.
+- Never commit `.env.local` to version control (`.env*` is ignored in `.gitignore`)
+- Never expose `OPENROUTER_API_KEY` with a `NEXT_PUBLIC_` prefix
+- For production deployments, configure these environment variables in your hosting platform (Vercel, Netlify, etc.)
 
 ## Project Structure
 
-The project follows a standard Next.js App Router architecture:
-
-```
+```text
 src/
-├── app/             # Next.js app router pages
-├── components/      # React components
-│   ├── chat/        # Chat-related components
-│   ├── context/     # Context management components
-│   ├── layout/      # Layout components (sidebar, navigation)
-│   ├── providers/   # React providers
-│   └── ui/          # UI components
-├── redux/           # Redux store and slices
-│   └── features/    # Redux slices for different features
-├── types/           # TypeScript type definitions
-└── utils/           # Utility functions
+├── app/
+│   ├── (chat)/
+│   │   ├── chat/
+│   │   │   ├── [id]/      # Individual conversation route (/chat/[id])
+│   │   │   └── page.tsx   # Main chat workspace (/chat)
+│   │   └── contexts/      # System context management (/contexts)
+│   ├── (main)/            # Landing page (/)
+│   └── api/
+│       └── chat/route.ts  # Server-side OpenRouter streaming proxy
+├── components/
+│   ├── chat/              # Chat header, input, message list, image grid, PDF card, lightbox
+│   ├── context/           # Context cards and add/edit/delete modals
+│   ├── editor/            # Rich text/prompt editor components
+│   ├── home/              # Landing page sections and motion primitives
+│   ├── layout/            # AppShell, Sidebar, NavItem
+│   ├── providers/         # ReduxProvider and ThemeProvider
+│   ├── shared/            # ThemeChange toggle
+│   └── ui/                # shadcn/ui & Radix UI components
+├── data/                  # Model configuration (openrouter/free) and feature metadata
+├── lib/                   # Payload builders, image/PDF validation, IndexedDB storage, utils
+├── redux/                 # Store, hooks, RTK Query baseApi, and feature slices
+├── types/                 # TypeScript type definitions
+└── utils/                 # OpenRouter streaming client, Ollama helper, error mapping
 ```
 
 ## Usage
 
-1. **Select an AI Model**: Choose from different AI models using the dropdown in the header
-2. **Select or Create a Context**: Choose an existing context or create a new one
-3. **Send Messages**: Type your message and press Enter or click the send button
-4. **View AI Responses**: AI responses will appear with proper markdown formatting
+1. **Open the Workspace**: Navigate to `/chat` from the landing page (or go directly to `/chat`).
+2. **Select or Create a Context**: Pick an existing system context from the header dropdown, click `+` to create one inline, or manage all contexts at `/contexts`.
+3. **Send Prompts & Attachments**: Type your message (Enter to send, Shift+Enter for a new line) and optionally attach images or a PDF.
+4. **Stream & Manage Threads**: Watch responses stream in real time, stop generation mid-stream if needed, and switch or start new conversations from the sidebar.
 
 ## Deployment
 
-The easiest way to deploy this Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
+The easiest way to deploy this Next.js app is using the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme). See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 ## Contributing
 
