@@ -66,15 +66,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to view the 
 
 ## Environment Configuration
 
-Create a `.env.local` file in the project root with the following variables:
+Copy `.env.example` to `.env.local` in the project root and fill in your values:
+
+```bash
+cp .env.example .env.local
+```
 
 ```bash
 # Server-side OpenRouter API Key (used by /api/chat; never prefix with NEXT_PUBLIC_)
 # Get your API key from https://openrouter.ai/
 OPENROUTER_API_KEY="your-openrouter-api-key"
-
-# Base URL required by Redux RTK Query baseApi (e.g., http://localhost:3000)
-NEXT_PUBLIC_BASE_URL="http://localhost:3000"
 
 # Optional: Site URL sent as HTTP-Referer to OpenRouter (defaults to request origin or http://localhost:3000)
 # NEXT_PUBLIC_SITE_URL="https://your-domain.com"
