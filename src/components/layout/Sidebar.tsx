@@ -112,9 +112,12 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                       title="Delete chat"
                       onClick={(e) => {
                         e.stopPropagation();
-                        const imageIds = conv.messages.flatMap((m) => m.images?.map((img) => img.id) ?? []);
-                        if (imageIds.length > 0) {
-                          void deleteImageRecords(imageIds).catch(() => {});
+                        const mediaIds = conv.messages.flatMap((m) => [
+                          ...(m.images?.map((img) => img.id) ?? []),
+                          ...(m.pdfs?.map((pdf) => pdf.id) ?? []),
+                        ]);
+                        if (mediaIds.length > 0) {
+                          void deleteImageRecords(mediaIds).catch(() => {});
                         }
                         dispatch(deleteConversation({ id: conv.id }));
                         if (pathname === `/chat/${conv.id}`) {

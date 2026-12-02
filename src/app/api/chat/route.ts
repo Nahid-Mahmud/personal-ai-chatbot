@@ -12,15 +12,20 @@ interface SanitizedMessage {
 const ALLOWED_ROLES = new Set<string>(["assistant", "user", "system"]);
 const ALLOWED_MODELS = new Set<string>(AI_MODELS.map((m) => m.model));
 const DATA_IMAGE_URL_REGEX = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const DATA_PDF_URL_REGEX = /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/;
 const MAX_TEXT_PART_CHARS = 100_000;
 const MAX_IMAGE_DATA_URL_CHARS = 1_500_000;
+const MAX_PDF_DATA_URL_CHARS = 2_850_000;
+const MAX_FILENAME_CHARS = 255;
 const MAX_IMAGES_PER_MESSAGE = 4;
 const MAX_TOTAL_IMAGES_IN_REQUEST = 8;
+const MAX_PDFS_PER_MESSAGE = 1;
+const MAX_TOTAL_PDFS_IN_REQUEST = 1;
 const MAX_TOTAL_IMAGE_CHARS_IN_REQUEST = 5_000_000;
 
 function sanitizeContentPart(
   part: unknown
-): { part?: ChatApiContentPart; imageChars?: number; error?: string } {
+): { part?: ChatApiContentPart; imageChars?: number; pdfChars?: number; error?: string } {
   if (typeof part !== "object" || part === null) {
     return { error: "Message content part must be an object." };
   }
@@ -50,6 +55,36 @@ function sanitizeContentPart(
     };
   }
 
+  if (candidate.type === "file") {
+    if (typeof candidate.file !== "object" || candidate.file === null) {
+      return { error: "file part must include a file object." };
+    }
+    const fileObj = candidate.file as Record<string, unknown>;
+    if (
+      typeof fileObj.filename !== "string" ||
+      fileObj.filename.trim().length === 0 ||
+      fileObj.filename.length > MAX_FILENAME_CHARS
+    ) {
+      return { error: "PDF filename must be a non-empty string within length limits." };
+    }
+    if (typeof fileObj.file_data !== "string" || !DATA_PDF_URL_REGEX.test(fileObj.file_data)) {
+      return { error: "PDF file_data must be a valid base64 PDF data URL." };
+    }
+    if (fileObj.file_data.length > MAX_PDF_DATA_URL_CHARS) {
+      return { error: "PDF payload exceeds 2 MB size limit." };
+    }
+    return {
+      part: {
+        type: "file",
+        file: {
+          filename: fileObj.filename.trim(),
+          file_data: fileObj.file_data,
+        },
+      },
+      pdfChars: fileObj.file_data.length,
+    };
+  }
+
   return { error: "Unsupported message content part type." };
 }
 
@@ -58,7 +93,8 @@ function sanitizeMessages(
 ): { messages?: SanitizedMessage[]; error?: string; status?: number } {
   const sanitized: SanitizedMessage[] = [];
   let totalImages = 0;
-  let totalImageChars = 0;
+  let totalPdfs = 0;
+  let totalMediaChars = 0;
 
   for (const raw of rawMessages) {
     if (typeof raw !== "object" || raw === null) {
@@ -83,6 +119,7 @@ function sanitizeMessages(
     if (Array.isArray(candidate.content) && candidate.content.length > 0 && role === "user") {
       const parts: ChatApiContentPart[] = [];
       let messageImages = 0;
+      let messagePdfs = 0;
 
       for (const rawPart of candidate.content) {
         const result = sanitizeContentPart(rawPart);
@@ -92,7 +129,7 @@ function sanitizeMessages(
         if (result.imageChars !== undefined) {
           messageImages += 1;
           totalImages += 1;
-          totalImageChars += result.imageChars;
+          totalMediaChars += result.imageChars;
 
           if (messageImages > MAX_IMAGES_PER_MESSAGE) {
             return { error: `At most ${MAX_IMAGES_PER_MESSAGE} images are allowed per message.`, status: 400 };
@@ -100,8 +137,23 @@ function sanitizeMessages(
           if (totalImages > MAX_TOTAL_IMAGES_IN_REQUEST) {
             return { error: "Too many images in request.", status: 400 };
           }
-          if (totalImageChars > MAX_TOTAL_IMAGE_CHARS_IN_REQUEST) {
-            return { error: "Total image payload exceeds limit.", status: 413 };
+          if (totalMediaChars > MAX_TOTAL_IMAGE_CHARS_IN_REQUEST) {
+            return { error: "Total attachment payload exceeds limit.", status: 413 };
+          }
+        }
+        if (result.pdfChars !== undefined) {
+          messagePdfs += 1;
+          totalPdfs += 1;
+          totalMediaChars += result.pdfChars;
+
+          if (messagePdfs > MAX_PDFS_PER_MESSAGE) {
+            return { error: `At most ${MAX_PDFS_PER_MESSAGE} PDF is allowed per message.`, status: 400 };
+          }
+          if (totalPdfs > MAX_TOTAL_PDFS_IN_REQUEST) {
+            return { error: "At most 1 PDF is allowed per request.", status: 400 };
+          }
+          if (totalMediaChars > MAX_TOTAL_IMAGE_CHARS_IN_REQUEST) {
+            return { error: "Total attachment payload exceeds limit.", status: 413 };
           }
         }
         parts.push(result.part);

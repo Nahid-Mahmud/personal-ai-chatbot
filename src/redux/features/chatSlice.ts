@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { Conversation, ImageAttachment, Message } from "@/types/chat";
+import { Conversation, ImageAttachment, Message, PdfAttachment } from "@/types/chat";
 
 export interface ChatState {
   conversations: Conversation[];
@@ -26,13 +26,21 @@ function createDefaultGreetingMessage(): Message {
   };
 }
 
-export function deriveTitleFromMessage(content: string, images?: ImageAttachment[]): string {
+export function deriveTitleFromMessage(
+  content: string,
+  images?: ImageAttachment[],
+  pdfs?: PdfAttachment[]
+): string {
   const normalized = content.trim().replace(/\s+/g, " ");
   if (normalized) {
     return normalized.length > 42 ? `${normalized.slice(0, 42)}...` : normalized;
   }
   if (images && images.length > 0) {
     const label = images.length === 1 ? `Image: ${images[0].name}` : `${images.length} images`;
+    return label.length > 42 ? `${label.slice(0, 42)}...` : label;
+  }
+  if (pdfs && pdfs.length > 0) {
+    const label = `PDF: ${pdfs[0].name}`;
     return label.length > 42 ? `${label.slice(0, 42)}...` : label;
   }
   return DEFAULT_CONVERSATION_TITLE;
@@ -98,7 +106,11 @@ const chatSlice = createSlice({
       conversation.messages.push(action.payload);
       conversation.updatedAt = Date.now();
       if (action.payload.role === "user" && conversation.title === DEFAULT_CONVERSATION_TITLE) {
-        conversation.title = deriveTitleFromMessage(action.payload.content, action.payload.images);
+        conversation.title = deriveTitleFromMessage(
+          action.payload.content,
+          action.payload.images,
+          action.payload.pdfs
+        );
       }
     },
     appendMessageContent: (state, action: PayloadAction<{ id: string; chunk: string }>) => {

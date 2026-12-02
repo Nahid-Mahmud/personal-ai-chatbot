@@ -1,6 +1,13 @@
 "use client";
 
-import { Conversation, ImageAttachment, Message, PendingImageAttachment } from "@/types/chat";
+import {
+  Conversation,
+  ImageAttachment,
+  Message,
+  PdfAttachment,
+  PendingImageAttachment,
+  PendingPdfAttachment,
+} from "@/types/chat";
 import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { ChatMessages } from "./ChatMessages";
@@ -37,6 +44,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
   const router = useRouter();
   const [isTyping, setIsTyping] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const syncedConversationIdRef = useRef<string | undefined>(undefined);
 
   const useLocalAi = useSelector((state: RootState) => state.localAi.localAi);
   const localAiModel = useSelector((state: RootState) => state.localAi.localAiModel);
@@ -58,11 +66,17 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
 
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId) {
+      syncedConversationIdRef.current = undefined;
+      return;
+    }
     const exists = conversations.some((c) => c.id === conversationId);
     if (exists) {
-      if (activeConversationId !== conversationId) {
-        dispatch(selectConversation({ id: conversationId }));
+      if (syncedConversationIdRef.current !== conversationId) {
+        syncedConversationIdRef.current = conversationId;
+        if (activeConversationId !== conversationId) {
+          dispatch(selectConversation({ id: conversationId }));
+        }
       }
     } else if (conversations.length > 0) {
       router.replace("/chat");
@@ -81,18 +95,27 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     abortControllerRef.current?.abort();
   };
 
-  const handleSendMessage = async (content: string, pendingImages: PendingImageAttachment[] = []) => {
-    if ((!content.trim() && pendingImages.length === 0) || isTyping) return;
+  const handleSendMessage = async (
+    content: string,
+    pendingImages: PendingImageAttachment[] = [],
+    pendingPdfs: PendingPdfAttachment[] = []
+  ) => {
+    if ((!content.trim() && pendingImages.length === 0 && pendingPdfs.length === 0) || isTyping) return;
 
     if (useLocalAi && localAiModel === "") {
       toast.error("Please select a local model");
       return;
     }
 
-    if (pendingImages.length > 0) {
+    if (useLocalAi && pendingPdfs.length > 0) {
+      toast.error("PDF attachments are only supported with cloud models. Please disable Local AI to send a PDF.");
+      return;
+    }
+
+    if (pendingImages.length > 0 || pendingPdfs.length > 0) {
       const createdAt = Date.now();
-      const saveResults = await Promise.all(
-        pendingImages.map((img) =>
+      const saveResults = await Promise.all([
+        ...pendingImages.map((img) =>
           saveImageRecord({
             id: img.id,
             blob: img.blob,
@@ -103,10 +126,20 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
             height: img.height,
             createdAt,
           })
-        )
-      );
+        ),
+        ...pendingPdfs.map((pdf) =>
+          saveImageRecord({
+            id: pdf.id,
+            blob: pdf.blob,
+            mimeType: pdf.mimeType,
+            name: pdf.name,
+            size: pdf.size,
+            createdAt,
+          })
+        ),
+      ]);
       if (saveResults.some((result) => !result.persisted)) {
-        toast.warn("Image storage is unavailable in this browser session; images may not survive page reload.");
+        toast.warn("Attachment storage is unavailable in this browser session; files may not survive page reload.");
       }
     }
 
@@ -119,12 +152,20 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       height: img.height,
     }));
 
+    const pdfAttachments: PdfAttachment[] = pendingPdfs.map((pdf) => ({
+      id: pdf.id,
+      name: pdf.name,
+      mimeType: pdf.mimeType,
+      size: pdf.size,
+    }));
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
       content,
       timestamp: createTimestamp(),
       ...(attachments.length > 0 ? { images: attachments } : {}),
+      ...(pdfAttachments.length > 0 ? { pdfs: pdfAttachments } : {}),
     };
 
     dispatch(addMessage(userMessage));
@@ -173,6 +214,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         historyMessages: messages,
         newContent: content,
         newImages: pendingImages,
+        newPdfs: pendingPdfs,
         systemContext: contextData?.content,
         useLocalAi,
       });
@@ -220,9 +262,11 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         return;
       }
 
-      const hasImages =
-        pendingImages.length > 0 || messages.some((m: Message) => (m.images?.length ?? 0) > 0);
-      const errorText = getFriendlyErrorMessage(error, useLocalAi, hasImages);
+      const hasAttachments =
+        pendingImages.length > 0 ||
+        pendingPdfs.length > 0 ||
+        messages.some((m: Message) => (m.images?.length ?? 0) > 0 || (m.pdfs?.length ?? 0) > 0);
+      const errorText = getFriendlyErrorMessage(error, useLocalAi, hasAttachments);
 
       if (hasCreatedAssistantMessage) {
         dispatch(appendMessageContent({ id: assistantId, chunk: `\n\n_${errorText}_` }));

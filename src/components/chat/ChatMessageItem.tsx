@@ -11,6 +11,7 @@ import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { toast } from "react-toastify";
 import remarkGfm from "remark-gfm";
 import { MessageImageGrid } from "./MessageImageGrid";
+import { MessagePdfCard } from "./MessagePdfCard";
 
 interface ChatMessageItemProps {
   message: Message;
@@ -70,6 +71,9 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
             <span className="font-medium text-foreground">You</span>
           </div>
           <div className="space-y-2.5 rounded-xl border border-border bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">
+            {message.pdfs && message.pdfs.length > 0 && (
+              <MessagePdfCard pdfs={message.pdfs} />
+            )}
             {message.images && message.images.length > 0 && (
               <MessageImageGrid images={message.images} />
             )}
