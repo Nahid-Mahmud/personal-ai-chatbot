@@ -50,10 +50,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   };
 
   const handleSelectConversation = (id: string) => {
-    dispatch(selectConversation({ id }));
     const targetPath = `/chat/${id}`;
     if (pathname !== targetPath) {
       router.push(targetPath);
+    } else if (activeConversationId !== id) {
+      dispatch(selectConversation({ id }));
     }
     onNavigate?.();
   };

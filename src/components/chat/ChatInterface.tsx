@@ -59,7 +59,8 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
   const activeConversation: Conversation | undefined = useSelector((state: RootState) => {
     const list: Conversation[] | undefined = state.chat?.conversations;
     if (!list || list.length === 0) return undefined;
-    return list.find((c) => c.id === state.chat?.activeConversationId) ?? list[0];
+    const targetId = conversationId ?? state.chat?.activeConversationId;
+    return list.find((c) => c.id === targetId) ?? list[0];
   });
   const messages = activeConversation?.messages ?? EMPTY_MESSAGES;
   const contextsFormReduxStore = useSelector((state: RootState) => state?.context?.contexts);
