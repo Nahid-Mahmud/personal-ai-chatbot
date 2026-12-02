@@ -1,9 +1,9 @@
 // send request to Ollama , local ai
 
-import { Message } from "@/types/chat";
+import { ChatApiMessage } from "@/types/chat";
 
 export async function callOllama(
-  messages: Pick<Message, "role" | "content">[],
+  messages: ChatApiMessage[],
   model: string = "qwen2.5-coder:7b",
   context?: string, // optional system-level context
   onChunk?: (chunk: string) => void,
@@ -11,7 +11,17 @@ export async function callOllama(
 ): Promise<string> {
   try {
     // If there's a system context, add it as a system message at the beginning
-    const formattedMessages = [...messages];
+    const formattedMessages = messages.map((message) => ({
+      role: message.role,
+      content:
+        typeof message.content === "string"
+          ? message.content
+          : message.content
+              .filter((part): part is { type: "text"; text: string } => part.type === "text")
+              .map((part) => part.text)
+              .join("\n"),
+      ...(message.images && message.images.length > 0 ? { images: message.images } : {}),
+    }));
 
     const response = await fetch("http://localhost:11434/api/chat", {
       method: "POST",

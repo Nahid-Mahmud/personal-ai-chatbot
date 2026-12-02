@@ -10,6 +10,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { toast } from "react-toastify";
 import remarkGfm from "remark-gfm";
+import { MessageImageGrid } from "./MessageImageGrid";
 
 interface ChatMessageItemProps {
   message: Message;
@@ -68,8 +69,13 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
             {formattedTime && <span>{formattedTime}</span>}
             <span className="font-medium text-foreground">You</span>
           </div>
-          <div className="rounded-xl border border-border bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">
-            <div className="break-words whitespace-pre-wrap">{message.content}</div>
+          <div className="space-y-2.5 rounded-xl border border-border bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">
+            {message.images && message.images.length > 0 && (
+              <MessageImageGrid images={message.images} />
+            )}
+            {message.content.trim().length > 0 && (
+              <div className="break-words whitespace-pre-wrap">{message.content}</div>
+            )}
           </div>
         </div>
         <div className="mt-6 flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-lg border border-border bg-card text-foreground">

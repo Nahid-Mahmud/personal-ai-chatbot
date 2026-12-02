@@ -1,24 +1,120 @@
 import { NextResponse } from "next/server";
 import { AI_MODELS } from "@/data/models";
+import { ChatApiContent, ChatApiContentPart } from "@/types/chat";
 
 type ChatRole = "assistant" | "user" | "system";
 
-interface ChatMessageInput {
+interface SanitizedMessage {
   role: ChatRole;
-  content: string;
+  content: ChatApiContent;
 }
 
 const ALLOWED_ROLES = new Set<string>(["assistant", "user", "system"]);
 const ALLOWED_MODELS = new Set<string>(AI_MODELS.map((m) => m.model));
+const DATA_IMAGE_URL_REGEX = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const MAX_TEXT_PART_CHARS = 100_000;
+const MAX_IMAGE_DATA_URL_CHARS = 1_500_000;
+const MAX_IMAGES_PER_MESSAGE = 4;
+const MAX_TOTAL_IMAGES_IN_REQUEST = 8;
+const MAX_TOTAL_IMAGE_CHARS_IN_REQUEST = 5_000_000;
 
-function isValidMessage(value: unknown): value is ChatMessageInput {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.role === "string" &&
-    ALLOWED_ROLES.has(candidate.role) &&
-    typeof candidate.content === "string"
-  );
+function sanitizeContentPart(
+  part: unknown
+): { part?: ChatApiContentPart; imageChars?: number; error?: string } {
+  if (typeof part !== "object" || part === null) {
+    return { error: "Message content part must be an object." };
+  }
+
+  const candidate = part as Record<string, unknown>;
+  if (candidate.type === "text") {
+    if (typeof candidate.text !== "string" || candidate.text.length > MAX_TEXT_PART_CHARS) {
+      return { error: "Text content part must be a valid string within length limits." };
+    }
+    return { part: { type: "text", text: candidate.text } };
+  }
+
+  if (candidate.type === "image_url") {
+    if (typeof candidate.image_url !== "object" || candidate.image_url === null) {
+      return { error: "image_url part must include an image_url object." };
+    }
+    const imageUrlObj = candidate.image_url as Record<string, unknown>;
+    if (typeof imageUrlObj.url !== "string" || !DATA_IMAGE_URL_REGEX.test(imageUrlObj.url)) {
+      return { error: "Image URL must be a valid base64 image data URL (PNG, JPEG, WebP, or GIF)." };
+    }
+    if (imageUrlObj.url.length > MAX_IMAGE_DATA_URL_CHARS) {
+      return { error: "Individual image payload exceeds size limit." };
+    }
+    return {
+      part: { type: "image_url", image_url: { url: imageUrlObj.url } },
+      imageChars: imageUrlObj.url.length,
+    };
+  }
+
+  return { error: "Unsupported message content part type." };
+}
+
+function sanitizeMessages(
+  rawMessages: unknown[]
+): { messages?: SanitizedMessage[]; error?: string; status?: number } {
+  const sanitized: SanitizedMessage[] = [];
+  let totalImages = 0;
+  let totalImageChars = 0;
+
+  for (const raw of rawMessages) {
+    if (typeof raw !== "object" || raw === null) {
+      return { error: "Each message must be an object.", status: 400 };
+    }
+
+    const candidate = raw as Record<string, unknown>;
+    if (typeof candidate.role !== "string" || !ALLOWED_ROLES.has(candidate.role)) {
+      return { error: "Invalid message role.", status: 400 };
+    }
+
+    const role = candidate.role as ChatRole;
+
+    if (typeof candidate.content === "string") {
+      if (candidate.content.length > MAX_TEXT_PART_CHARS) {
+        return { error: "Message content exceeds maximum length.", status: 400 };
+      }
+      sanitized.push({ role, content: candidate.content });
+      continue;
+    }
+
+    if (Array.isArray(candidate.content) && candidate.content.length > 0 && role === "user") {
+      const parts: ChatApiContentPart[] = [];
+      let messageImages = 0;
+
+      for (const rawPart of candidate.content) {
+        const result = sanitizeContentPart(rawPart);
+        if (result.error || !result.part) {
+          return { error: result.error ?? "Invalid message content part.", status: 400 };
+        }
+        if (result.imageChars !== undefined) {
+          messageImages += 1;
+          totalImages += 1;
+          totalImageChars += result.imageChars;
+
+          if (messageImages > MAX_IMAGES_PER_MESSAGE) {
+            return { error: `At most ${MAX_IMAGES_PER_MESSAGE} images are allowed per message.`, status: 400 };
+          }
+          if (totalImages > MAX_TOTAL_IMAGES_IN_REQUEST) {
+            return { error: "Too many images in request.", status: 400 };
+          }
+          if (totalImageChars > MAX_TOTAL_IMAGE_CHARS_IN_REQUEST) {
+            return { error: "Total image payload exceeds limit.", status: 413 };
+          }
+        }
+        parts.push(result.part);
+      }
+
+      sanitized.push({ role, content: parts });
+      continue;
+    }
+
+    return { error: "Request body must include valid message content.", status: 400 };
+  }
+
+  return { messages: sanitized };
 }
 
 /**
@@ -34,8 +130,16 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body || !Array.isArray(body.messages) || body.messages.length === 0 || !body.messages.every(isValidMessage)) {
+  if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
     return NextResponse.json({ error: "Request body must include a non-empty messages array." }, { status: 400 });
+  }
+
+  const sanitized = sanitizeMessages(body.messages);
+  if (!sanitized.messages) {
+    return NextResponse.json(
+      { error: sanitized.error ?? "Invalid messages payload." },
+      { status: sanitized.status ?? 400 }
+    );
   }
 
   if (typeof body.model !== "string" || !ALLOWED_MODELS.has(body.model)) {
@@ -53,7 +157,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         model: body.model,
-        messages: body.messages,
+        messages: sanitized.messages,
         stream: true,
       }),
       signal: request.signal,

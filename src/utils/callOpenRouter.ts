@@ -1,7 +1,4 @@
-type Message = {
-  role: "assistant" | "user" | "system";
-  content: string;
-};
+import { ChatApiMessage } from "@/types/chat";
 
 /**
  * Error thrown by callOpenRouter with an optional HTTP status code from /api/chat.
@@ -20,7 +17,7 @@ export class OpenRouterError extends Error {
  * Sends chat messages to the server-side /api/chat proxy and streams the assistant content.
  */
 export async function callOpenRouter(
-  messages: Message[],
+  messages: Array<Pick<ChatApiMessage, "role" | "content">>,
   model: string,
   onChunk?: (chunk: string) => void,
   signal?: AbortSignal
