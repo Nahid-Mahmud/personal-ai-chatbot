@@ -1,11 +1,13 @@
 "use client";
 
-import { Conversation, Message } from "@/types/chat";
+import { Conversation, ImageAttachment, Message, PendingImageAttachment } from "@/types/chat";
 import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { ChatMessages } from "./ChatMessages";
 
 import { DEFAULT_MODEL_ID } from "@/data/models";
+import { buildApiMessages } from "@/lib/chatPayload";
+import { saveImageRecord } from "@/lib/imageStorage";
 import { RootState } from "@/redux/store";
 import { callOpenRouter } from "@/utils/callOpenRouter";
 import { useRouter } from "next/navigation";
@@ -79,19 +81,50 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     abortControllerRef.current?.abort();
   };
 
-  const handleSendMessage = async (content: string) => {
-    if (!content.trim() || isTyping) return;
+  const handleSendMessage = async (content: string, pendingImages: PendingImageAttachment[] = []) => {
+    if ((!content.trim() && pendingImages.length === 0) || isTyping) return;
 
     if (useLocalAi && localAiModel === "") {
       toast.error("Please select a local model");
       return;
     }
 
+    if (pendingImages.length > 0) {
+      const createdAt = Date.now();
+      const saveResults = await Promise.all(
+        pendingImages.map((img) =>
+          saveImageRecord({
+            id: img.id,
+            blob: img.blob,
+            mimeType: img.mimeType,
+            name: img.name,
+            size: img.size,
+            width: img.width,
+            height: img.height,
+            createdAt,
+          })
+        )
+      );
+      if (saveResults.some((result) => !result.persisted)) {
+        toast.warn("Image storage is unavailable in this browser session; images may not survive page reload.");
+      }
+    }
+
+    const attachments: ImageAttachment[] = pendingImages.map((img) => ({
+      id: img.id,
+      name: img.name,
+      mimeType: img.mimeType,
+      size: img.size,
+      width: img.width,
+      height: img.height,
+    }));
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
       content,
       timestamp: createTimestamp(),
+      ...(attachments.length > 0 ? { images: attachments } : {}),
     };
 
     dispatch(addMessage(userMessage));
@@ -130,32 +163,23 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     };
 
     try {
-      // Format messages for API call
-      const apiMessages = messages
-        .filter((message: Message) => message.role === "user")
-        .map((message: Message) => ({
-          role: message.role,
-          content: message.content,
-        }));
+      const contextData = selectedContextFromReduxStore
+        ? contextsFormReduxStore.find(
+            (ctx: { id: string; title: string; content: string }) => ctx.id === selectedContextFromReduxStore
+          )
+        : undefined;
 
-      // Add context if selected
-      if (selectedContextFromReduxStore) {
-        const contextData = contextsFormReduxStore.find(
-          (ctx: { id: string; title: string; content: string }) => ctx.id === selectedContextFromReduxStore
-        );
-        if (contextData) {
-          apiMessages.unshift({
-            role: "system" as const,
-            content: `Context information: ${contextData.content}`,
-          });
-        }
-      }
-
-      // Add the newest user message
-      apiMessages.push({
-        role: "user",
-        content,
+      const apiMessages = await buildApiMessages({
+        historyMessages: messages,
+        newContent: content,
+        newImages: pendingImages,
+        systemContext: contextData?.content,
+        useLocalAi,
       });
+
+      if (abortController.signal.aborted) {
+        return;
+      }
 
       // Call API
       let responseContent = "";
@@ -196,7 +220,9 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         return;
       }
 
-      const errorText = getFriendlyErrorMessage(error, useLocalAi);
+      const hasImages =
+        pendingImages.length > 0 || messages.some((m: Message) => (m.images?.length ?? 0) > 0);
+      const errorText = getFriendlyErrorMessage(error, useLocalAi, hasImages);
 
       if (hasCreatedAssistantMessage) {
         dispatch(appendMessageContent({ id: assistantId, chunk: `\n\n_${errorText}_` }));

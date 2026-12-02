@@ -17,7 +17,7 @@ function isNetworkError(error: unknown): boolean {
  * Maps raw transport, API, and provider errors into user-safe messages
  * without leaking internal error strings or stack details to the UI.
  */
-export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean): string {
+export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasImages = false): string {
   if (isNetworkError(error)) {
     return isLocalAi
       ? "Could not connect to your local Ollama server. Please make sure Ollama is running and try again."
@@ -25,11 +25,19 @@ export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean): str
   }
 
   if (error instanceof OpenRouterError) {
+    if (error.status === 413) {
+      return "The attached images are too large to send together. Try fewer or smaller images.";
+    }
+    if (error.status === 404 && hasImages) {
+      return "No vision-capable model is currently available on the free tier. Please try again shortly.";
+    }
     if (error.status === 429) {
       return "Too many requests right now on the free tier. Please wait a moment and try again.";
     }
     if (error.status === 400) {
-      return "Your request couldn't be processed. Please rephrase your message and try again.";
+      return hasImages
+        ? "Your message or image couldn't be processed. Try a different image or rephrase your prompt."
+        : "Your request couldn't be processed. Please rephrase your message and try again.";
     }
     if (error.status === 401 || error.status === 403 || error.status === 500) {
       return "The AI service is temporarily unavailable. Please try again later.";
