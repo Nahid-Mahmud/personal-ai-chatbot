@@ -186,21 +186,46 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     abortControllerRef.current = abortController;
     const assistantId = (Date.now() + 1).toString();
     let hasCreatedAssistantMessage = false;
+    let pendingChunk = "";
+    let flushRafId: number | null = null;
 
-    const handleChunk = (chunk: string) => {
-      if (!chunk) return;
+    const flushPendingChunks = () => {
+      if (flushRafId !== null && typeof window !== "undefined") {
+        window.cancelAnimationFrame(flushRafId);
+        flushRafId = null;
+      }
+      if (!pendingChunk) return;
+
+      const toFlush = pendingChunk;
+      pendingChunk = "";
+
       if (!hasCreatedAssistantMessage) {
         hasCreatedAssistantMessage = true;
         dispatch(
           addMessage({
             id: assistantId,
             role: "system",
-            content: chunk,
+            content: toFlush,
             timestamp: createTimestamp(),
           })
         );
       } else {
-        dispatch(appendMessageContent({ id: assistantId, chunk }));
+        dispatch(appendMessageContent({ id: assistantId, chunk: toFlush }));
+      }
+    };
+
+    const handleChunk = (chunk: string) => {
+      if (!chunk) return;
+      pendingChunk += chunk;
+      if (typeof window === "undefined") {
+        flushPendingChunks();
+        return;
+      }
+      if (flushRafId === null) {
+        flushRafId = window.requestAnimationFrame(() => {
+          flushRafId = null;
+          flushPendingChunks();
+        });
       }
     };
 
@@ -248,6 +273,8 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         );
       }
 
+      flushPendingChunks();
+
       if (!hasCreatedAssistantMessage && responseContent) {
         dispatch(
           addMessage({
@@ -259,6 +286,8 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         );
       }
     } catch (error) {
+      flushPendingChunks();
+
       if (error instanceof Error && error.name === "AbortError") {
         return;
       }
@@ -283,6 +312,10 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       }
       console.warn("Chat request failed:", error);
     } finally {
+      if (flushRafId !== null && typeof window !== "undefined") {
+        window.cancelAnimationFrame(flushRafId);
+        flushRafId = null;
+      }
       abortControllerRef.current = null;
       setIsTyping(false);
     }

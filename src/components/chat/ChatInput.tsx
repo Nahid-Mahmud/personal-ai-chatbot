@@ -231,7 +231,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
     imagesToSend.forEach((img) => URL.revokeObjectURL(img.previewUrl));
 
     setTimeout(() => {
-      textareaRef.current?.focus();
+      textareaRef.current?.focus({ preventScroll: true });
     }, 0);
   };
 
@@ -251,7 +251,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   }, [message]);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    textareaRef.current?.focus({ preventScroll: true });
   }, []);
 
   const lightboxItems = useMemo<LightboxImageItem[]>(

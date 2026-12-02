@@ -17,15 +17,50 @@ const STARTER_PROMPTS = [
   "Compare tradeoffs between local Ollama weights and hosted OpenRouter models.",
 ];
 
+const BOTTOM_PIN_THRESHOLD_PX = 80;
+
 export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessagesProps) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isPinnedToBottomRef = useRef(true);
+  const prevMessageCountRef = useRef(messages.length);
+
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    isPinnedToBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_PIN_THRESHOLD_PX;
+  };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const prevCount = prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+
+    const lastMessage = messages[messages.length - 1];
+    const isNewUserMessage = messages.length > prevCount && lastMessage?.role === "user";
+    if (isNewUserMessage) {
+      isPinnedToBottomRef.current = true;
+    }
+
+    if (!isPinnedToBottomRef.current) return;
+
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
   }, [messages, isTyping]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6">
+    <div
+      ref={scrollContainerRef}
+      onScroll={handleScroll}
+      className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6"
+    >
       <div className="mx-auto max-w-3xl space-y-6">
         {messages.map((message) => (
           <ChatMessageItem key={message.id} message={message} />
@@ -67,8 +102,6 @@ export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessage
             </div>
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
     </div>
   );
