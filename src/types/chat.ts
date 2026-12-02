@@ -12,9 +12,21 @@ export interface PendingImageAttachment extends ImageAttachment {
   previewUrl: string;
 }
 
+export interface PdfAttachment {
+  id: string;
+  name: string;
+  mimeType: "application/pdf";
+  size: number;
+}
+
+export interface PendingPdfAttachment extends PdfAttachment {
+  blob: Blob;
+}
+
 export type ChatApiContentPart =
   | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string } };
+  | { type: "image_url"; image_url: { url: string } }
+  | { type: "file"; file: { filename: string; file_data: string } };
 
 export type ChatApiContent = string | ChatApiContentPart[];
 
@@ -31,6 +43,7 @@ export interface Message {
   timestamp: string;
   isError?: boolean;
   images?: ImageAttachment[];
+  pdfs?: PdfAttachment[];
 }
 
 export interface Conversation {

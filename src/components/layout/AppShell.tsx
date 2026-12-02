@@ -27,7 +27,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <AppShellContext.Provider value={value}>
-      <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <div className="fixed inset-0 flex overflow-hidden bg-background text-foreground">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetContent side="left" className="w-64 border-r border-border bg-card p-0">
             <SheetTitle className="sr-only">Workspace navigation</SheetTitle>

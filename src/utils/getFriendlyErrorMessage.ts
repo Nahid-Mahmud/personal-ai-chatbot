@@ -17,7 +17,7 @@ function isNetworkError(error: unknown): boolean {
  * Maps raw transport, API, and provider errors into user-safe messages
  * without leaking internal error strings or stack details to the UI.
  */
-export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasImages = false): string {
+export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasAttachments = false): string {
   if (isNetworkError(error)) {
     return isLocalAi
       ? "Could not connect to your local Ollama server. Please make sure Ollama is running and try again."
@@ -26,17 +26,17 @@ export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasI
 
   if (error instanceof OpenRouterError) {
     if (error.status === 413) {
-      return "The attached images are too large to send together. Try fewer or smaller images.";
+      return "The attached files are too large to send together. Try fewer or smaller attachments.";
     }
-    if (error.status === 404 && hasImages) {
-      return "No vision-capable model is currently available on the free tier. Please try again shortly.";
+    if (error.status === 404 && hasAttachments) {
+      return "No compatible multimodal model is currently available on the free tier. Please try again shortly.";
     }
     if (error.status === 429) {
       return "Too many requests right now on the free tier. Please wait a moment and try again.";
     }
     if (error.status === 400) {
-      return hasImages
-        ? "Your message or image couldn't be processed. Try a different image or rephrase your prompt."
+      return hasAttachments
+        ? "Your message or attachment couldn't be processed. Try a different file or rephrase your prompt."
         : "Your request couldn't be processed. Please rephrase your message and try again.";
     }
     if (error.status === 401 || error.status === 403 || error.status === 500) {

@@ -1,16 +1,21 @@
 "use client";
 
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_IMAGES_PER_MESSAGE, prepareImageFile } from "@/lib/imageUtils";
+import { formatImageBytes, MAX_IMAGES_PER_MESSAGE, prepareImageFile } from "@/lib/imageUtils";
+import { isPdfFile, MAX_PDFS_PER_MESSAGE, preparePdfFile } from "@/lib/pdfUtils";
 import { cn } from "@/lib/utils";
-import { PendingImageAttachment } from "@/types/chat";
-import { ArrowUp, ImagePlus, Loader2, Square, X } from "lucide-react";
+import { PendingImageAttachment, PendingPdfAttachment } from "@/types/chat";
+import { ArrowUp, FileText, Loader2, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { ImageLightboxModal, LightboxImageItem } from "./ImageLightboxModal";
 
 interface ChatInputProps {
-  onSendMessage: (content: string, images?: PendingImageAttachment[]) => void;
+  onSendMessage: (
+    content: string,
+    images?: PendingImageAttachment[],
+    pdfs?: PendingPdfAttachment[]
+  ) => void;
   onStopGenerating?: () => void;
   isTyping: boolean;
 }
@@ -18,7 +23,8 @@ interface ChatInputProps {
 export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInputProps) {
   const [message, setMessage] = useState("");
   const [pendingImages, setPendingImages] = useState<PendingImageAttachment[]>([]);
-  const [isProcessingImages, setIsProcessingImages] = useState(false);
+  const [pendingPdfs, setPendingPdfs] = useState<PendingPdfAttachment[]>([]);
+  const [isProcessingAttachments, setIsProcessingAttachments] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -27,6 +33,8 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   const dragCounterRef = useRef(0);
   const pendingImagesRef = useRef<PendingImageAttachment[]>([]);
   pendingImagesRef.current = pendingImages;
+  const pendingPdfsRef = useRef<PendingPdfAttachment[]>([]);
+  pendingPdfsRef.current = pendingPdfs;
 
   useEffect(() => {
     return () => {
@@ -38,25 +46,42 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
     const incoming = Array.from(files);
     if (incoming.length === 0) return;
 
-    const availableSlots = MAX_IMAGES_PER_MESSAGE - pendingImagesRef.current.length;
-    if (availableSlots <= 0) {
+    const incomingPdfs = incoming.filter((file) => isPdfFile(file));
+    const incomingImages = incoming.filter((file) => !isPdfFile(file));
+
+    const availableImageSlots = MAX_IMAGES_PER_MESSAGE - pendingImagesRef.current.length;
+    const availablePdfSlots = MAX_PDFS_PER_MESSAGE - pendingPdfsRef.current.length;
+
+    if (incomingImages.length > 0 && availableImageSlots <= 0) {
       toast.error(`You can attach up to ${MAX_IMAGES_PER_MESSAGE} images per message.`);
-      return;
+    } else if (incomingImages.length > availableImageSlots && availableImageSlots > 0) {
+      toast.error(`You can attach up to ${MAX_IMAGES_PER_MESSAGE} images per message.`);
     }
 
-    const filesToProcess = incoming.slice(0, availableSlots);
-    if (incoming.length > availableSlots) {
-      toast.error(`You can attach up to ${MAX_IMAGES_PER_MESSAGE} images per message.`);
+    if (incomingPdfs.length > 0 && availablePdfSlots <= 0) {
+      toast.error(`You can attach at most ${MAX_PDFS_PER_MESSAGE} PDF per message.`);
+    } else if (incomingPdfs.length > availablePdfSlots && availablePdfSlots > 0) {
+      toast.error(`You can attach at most ${MAX_PDFS_PER_MESSAGE} PDF per message.`);
     }
 
-    setIsProcessingImages(true);
+    const imagesToProcess =
+      availableImageSlots > 0 ? incomingImages.slice(0, availableImageSlots) : [];
+    const pdfsToProcess =
+      availablePdfSlots > 0 ? incomingPdfs.slice(0, availablePdfSlots) : [];
+
+    if (imagesToProcess.length === 0 && pdfsToProcess.length === 0) return;
+
+    setIsProcessingAttachments(true);
     try {
-      const results = await Promise.allSettled(filesToProcess.map((file) => prepareImageFile(file)));
-      const accepted: PendingImageAttachment[] = [];
+      const [imageResults, pdfResults] = await Promise.all([
+        Promise.allSettled(imagesToProcess.map((file) => prepareImageFile(file))),
+        Promise.allSettled(pdfsToProcess.map((file) => preparePdfFile(file))),
+      ]);
 
-      for (const result of results) {
+      const acceptedImages: PendingImageAttachment[] = [];
+      for (const result of imageResults) {
         if (result.status === "fulfilled") {
-          accepted.push(result.value);
+          acceptedImages.push(result.value);
         } else {
           const reason =
             result.reason instanceof Error ? result.reason.message : "Could not process image.";
@@ -64,17 +89,36 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         }
       }
 
-      if (accepted.length > 0) {
+      const acceptedPdfs: PendingPdfAttachment[] = [];
+      for (const result of pdfResults) {
+        if (result.status === "fulfilled") {
+          acceptedPdfs.push(result.value);
+        } else {
+          const reason =
+            result.reason instanceof Error ? result.reason.message : "Could not process PDF.";
+          toast.error(reason);
+        }
+      }
+
+      if (acceptedImages.length > 0) {
         setPendingImages((prev) => {
           const remaining = MAX_IMAGES_PER_MESSAGE - prev.length;
-          const nextBatch = accepted.slice(0, Math.max(0, remaining));
-          const overflow = accepted.slice(nextBatch.length);
+          const nextBatch = acceptedImages.slice(0, Math.max(0, remaining));
+          const overflow = acceptedImages.slice(nextBatch.length);
           overflow.forEach((img) => URL.revokeObjectURL(img.previewUrl));
           return [...prev, ...nextBatch];
         });
       }
+
+      if (acceptedPdfs.length > 0) {
+        setPendingPdfs((prev) => {
+          const remaining = MAX_PDFS_PER_MESSAGE - prev.length;
+          const nextBatch = acceptedPdfs.slice(0, Math.max(0, remaining));
+          return [...prev, ...nextBatch];
+        });
+      }
     } finally {
-      setIsProcessingImages(false);
+      setIsProcessingAttachments(false);
     }
   };
 
@@ -94,6 +138,10 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
       return prev.filter((img) => img.id !== id);
     });
     setLightboxIndex(null);
+  };
+
+  const handleRemovePdf = (id: string) => {
+    setPendingPdfs((prev) => prev.filter((pdf) => pdf.id !== id));
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -165,17 +213,25 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!message.trim() && pendingImages.length === 0) || isTyping || isProcessingImages) return;
+    if (
+      (!message.trim() && pendingImages.length === 0 && pendingPdfs.length === 0) ||
+      isTyping ||
+      isProcessingAttachments
+    ) {
+      return;
+    }
 
-    const attachmentsToSend = pendingImages;
-    onSendMessage(message, attachmentsToSend);
+    const imagesToSend = pendingImages;
+    const pdfsToSend = pendingPdfs;
+    onSendMessage(message, imagesToSend, pdfsToSend);
     setMessage("");
     setPendingImages([]);
+    setPendingPdfs([]);
     setLightboxIndex(null);
-    attachmentsToSend.forEach((img) => URL.revokeObjectURL(img.previewUrl));
+    imagesToSend.forEach((img) => URL.revokeObjectURL(img.previewUrl));
 
     setTimeout(() => {
-      textareaRef.current?.focus();
+      textareaRef.current?.focus({ preventScroll: true });
     }, 0);
   };
 
@@ -195,7 +251,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   }, [message]);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    textareaRef.current?.focus({ preventScroll: true });
   }, []);
 
   const lightboxItems = useMemo<LightboxImageItem[]>(
@@ -212,9 +268,13 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   );
 
   const canSend =
-    (message.trim().length > 0 || pendingImages.length > 0) && !isTyping && !isProcessingImages;
+    (message.trim().length > 0 || pendingImages.length > 0 || pendingPdfs.length > 0) &&
+    !isTyping &&
+    !isProcessingAttachments;
   const isAttachDisabled =
-    isTyping || isProcessingImages || pendingImages.length >= MAX_IMAGES_PER_MESSAGE;
+    isTyping ||
+    isProcessingAttachments ||
+    (pendingImages.length >= MAX_IMAGES_PER_MESSAGE && pendingPdfs.length >= MAX_PDFS_PER_MESSAGE);
 
   return (
     <div className="shrink-0 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:px-6">
@@ -231,8 +291,33 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
               : "border-border"
           )}
         >
-          {pendingImages.length > 0 && (
+          {(pendingImages.length > 0 || pendingPdfs.length > 0) && (
             <div className="mb-2 flex flex-wrap items-center gap-2 px-1.5 pt-1">
+              {pendingPdfs.map((pdf) => (
+                <div
+                  key={pdf.id}
+                  className="relative flex max-w-[240px] items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 pr-7 text-xs"
+                >
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+                    <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{pdf.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      PDF • {formatImageBytes(pdf.size)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePdf(pdf.id)}
+                    aria-label={`Remove ${pdf.name}`}
+                    title="Remove PDF"
+                    className="absolute right-1.5 top-1.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive hover:text-white"
+                  >
+                    <X className="h-3 w-3" strokeWidth={2} />
+                  </button>
+                </div>
+              ))}
               {pendingImages.map((img, index) => (
                 <div key={img.id} className="group relative h-16 w-16 shrink-0">
                   <button
@@ -259,9 +344,11 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
                   </button>
                 </div>
               ))}
-              <span className="ml-auto self-end font-mono text-[11px] text-muted-foreground">
-                {pendingImages.length}/{MAX_IMAGES_PER_MESSAGE}
-              </span>
+              {pendingImages.length > 0 && (
+                <span className="ml-auto self-end font-mono text-[11px] text-muted-foreground">
+                  {pendingImages.length}/{MAX_IMAGES_PER_MESSAGE}
+                </span>
+              )}
             </div>
           )}
 
@@ -269,7 +356,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf"
               multiple
               onChange={handleFileInputChange}
               className="hidden"
@@ -280,14 +367,14 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isAttachDisabled}
-              aria-label="Attach images"
-              title="Attach images (up to 4)"
+              aria-label="Attach images or PDF"
+              title="Attach images (up to 4) or PDF (max 1, 2 MB)"
               className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {isProcessingImages ? (
+              {isProcessingAttachments ? (
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
               ) : (
-                <ImagePlus className="h-4 w-4" strokeWidth={1.75} />
+                <Paperclip className="h-4 w-4" strokeWidth={1.75} />
               )}
             </button>
 
@@ -298,7 +385,9 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={
-                isDragging ? "Drop images here..." : "Ask a question, paste code, or drop images..."
+                isDragging
+                  ? "Drop images or PDF here..."
+                  : "Ask a question, paste code, or drop images/PDF..."
               }
               aria-label="Message prompt"
               rows={1}
@@ -331,7 +420,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
           {isTyping
             ? "Generating response — click stop to cancel"
-            : "Enter to send, Shift+Enter for new line • Paste or drop up to 4 images"}
+            : "Enter to send, Shift+Enter for new line • Paste images or drop up to 4 images & 1 PDF (2 MB)"}
         </p>
       </form>
 
