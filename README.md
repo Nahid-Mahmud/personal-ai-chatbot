@@ -10,8 +10,14 @@ A Next.js App Router AI chatbot application powered by OpenRouter's Free Models 
   - **Images**: Attach up to 4 images per message (8 per request) in PNG, JPEG, WebP, or GIF format; automatically resized and compressed client-side (max 1600px, <= 750 KB processed, <= 10 MB raw), stored in IndexedDB, and viewable in a lightbox
   - **PDFs**: Attach 1 PDF per message/request (up to 2 MB) for document analysis
 - **Context Management**: Create, edit, and switch between reusable system contexts from the `/contexts` library or directly from the chat header
-- **Conversation Persistence & URL Routing**: Multi-thread chat history with dedicated routes (`/chat`, `/chat/[id]`) persisted locally in `localStorage` via Redux Persist
-- **Rich Markdown & Code Rendering**: GitHub Flavored Markdown (tables, lists, blockquotes) via `react-markdown` + `remark-gfm`, with syntax-highlighted code blocks and copy-to-clipboard via `react-syntax-highlighter`
+- **Reasoning Mode**: Toggle reasoning output directly from the chat input and inspect collapsible model thinking steps in responses
+- **Conversation Persistence & Search**: Multi-thread chat history with dedicated routes (`/chat`, `/chat/[id]`) persisted locally in `localStorage` via Redux Persist, plus sidebar search filtering
+- **Message Actions**: Regenerate assistant responses or edit and resend previous messages
+- **Rich Markdown, Diagrams & Previews**:
+  - GitHub Flavored Markdown (tables, lists, blockquotes) via `react-markdown` + `remark-gfm`, with syntax-highlighted code blocks and copy-to-clipboard via `react-syntax-highlighter`
+  - **Mermaid Diagrams**: Render Mermaid diagrams with zoom, pan, and SVG/PNG export
+  - **HTML & SVG Previews**: Live rendered previews with code view toggle
+  - **Interactive Data Blocks**: Specialized viewer for CSV, JSON, and diff blocks
 - **Responsive Design & Dark/Light Mode**: Mobile-friendly sidebar navigation and `next-themes` theme switching
 
 ## Tech Stack
@@ -109,7 +115,7 @@ src/
 │   └── api/
 │       └── chat/route.ts  # Server-side OpenRouter streaming proxy
 ├── components/
-│   ├── chat/              # Chat header, input, message list, image grid, PDF card, lightbox
+│   ├── chat/              # Chat header, input, message list, diagrams, previews, attachments
 │   ├── context/           # Context cards and add/edit/delete modals
 │   ├── editor/            # Rich text/prompt editor components
 │   ├── home/              # Landing page sections and motion primitives
