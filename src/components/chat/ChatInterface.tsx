@@ -7,6 +7,7 @@ import {
   PdfAttachment,
   PendingImageAttachment,
   PendingPdfAttachment,
+  StreamChunk,
 } from "@/types/chat";
 import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
@@ -22,6 +23,8 @@ import { useSelector, useDispatch } from "react-redux";
 import {
   addMessage,
   appendMessageContent,
+  appendMessageReasoning,
+  finalizeMessageReasoning,
   selectConversation,
   truncateMessagesFrom,
 } from "@/redux/features/chatSlice";
@@ -144,18 +147,35 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     abortControllerRef.current = abortController;
     const assistantId = (Date.now() + 1).toString();
     let hasCreatedAssistantMessage = false;
-    let pendingChunk = "";
+    let pendingReasoning = "";
+    let pendingContent = "";
     let flushRafId: number | null = null;
+    let reasoningStartedAt: number | null = null;
+    let reasoningFinalized = false;
+
+    const finalizeReasoningIfNeeded = () => {
+      if (hasCreatedAssistantMessage && reasoningStartedAt !== null && !reasoningFinalized) {
+        reasoningFinalized = true;
+        dispatch(
+          finalizeMessageReasoning({
+            id: assistantId,
+            durationMs: Date.now() - reasoningStartedAt,
+          })
+        );
+      }
+    };
 
     const flushPendingChunks = () => {
       if (flushRafId !== null && typeof window !== "undefined") {
         window.cancelAnimationFrame(flushRafId);
         flushRafId = null;
       }
-      if (!pendingChunk) return;
+      if (!pendingReasoning && !pendingContent) return;
 
-      const toFlush = pendingChunk;
-      pendingChunk = "";
+      const toReasoning = pendingReasoning;
+      const toContent = pendingContent;
+      pendingReasoning = "";
+      pendingContent = "";
 
       if (!hasCreatedAssistantMessage) {
         hasCreatedAssistantMessage = true;
@@ -163,18 +183,32 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
           addMessage({
             id: assistantId,
             role: "system",
-            content: toFlush,
+            content: toContent,
+            reasoning: toReasoning || undefined,
+            isReasoningStreaming: Boolean(toReasoning && !toContent),
             timestamp: createTimestamp(),
           })
         );
       } else {
-        dispatch(appendMessageContent({ id: assistantId, chunk: toFlush }));
+        if (toReasoning) {
+          dispatch(appendMessageReasoning({ id: assistantId, chunk: toReasoning }));
+        }
+        if (toContent) {
+          finalizeReasoningIfNeeded();
+          dispatch(appendMessageContent({ id: assistantId, chunk: toContent }));
+        }
       }
     };
 
-    const handleChunk = (chunk: string) => {
-      if (!chunk) return;
-      pendingChunk += chunk;
+    const handleChunk = (chunk: StreamChunk) => {
+      if (!chunk.text) return;
+      if (chunk.type === "reasoning") {
+        reasoningStartedAt ??= Date.now();
+        pendingReasoning += chunk.text;
+      } else {
+        pendingContent += chunk.text;
+      }
+
       if (typeof window === "undefined") {
         flushPendingChunks();
         return;
@@ -207,14 +241,17 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         return;
       }
 
-      let responseContent = "";
+      let responseResult: { content: string; reasoning: string } = {
+        content: "",
+        reasoning: "",
+      };
 
       if (useLocalAi) {
         if (localAiModel === "") {
           toast.error("Please select a local model");
           return;
         }
-        responseContent = await callOllama(
+        responseResult = await callOllama(
           apiMessages,
           localAiModel,
           selectedContextFromReduxStore,
@@ -222,7 +259,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
           abortController.signal
         );
       } else {
-        responseContent = await callOpenRouter(
+        responseResult = await callOpenRouter(
           apiMessages,
           DEFAULT_MODEL_ID,
           handleChunk,
@@ -231,19 +268,23 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       }
 
       flushPendingChunks();
+      finalizeReasoningIfNeeded();
 
-      if (!hasCreatedAssistantMessage && responseContent) {
+      if (!hasCreatedAssistantMessage && (responseResult.content || responseResult.reasoning)) {
         dispatch(
           addMessage({
             id: assistantId,
             role: "system",
-            content: responseContent,
+            content: responseResult.content,
+            reasoning: responseResult.reasoning || undefined,
+            isReasoningStreaming: false,
             timestamp: createTimestamp(),
           })
         );
       }
     } catch (error) {
       flushPendingChunks();
+      finalizeReasoningIfNeeded();
 
       if (error instanceof Error && error.name === "AbortError") {
         return;
@@ -269,6 +310,8 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       }
       console.warn("Chat request failed:", error);
     } finally {
+      flushPendingChunks();
+      finalizeReasoningIfNeeded();
       if (flushRafId !== null && typeof window !== "undefined") {
         window.cancelAnimationFrame(flushRafId);
         flushRafId = null;
@@ -418,7 +461,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       return;
     }
 
-    const { images, pdfs } = await hydrateMessageMedia(precedingUser);
+    setIsTyping(true);
     dispatch(
       truncateMessagesFrom({
         conversationId: activeConversation.id,
@@ -426,6 +469,19 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         inclusive: true,
       })
     );
+
+    let images: PendingImageAttachment[] = [];
+    let pdfs: PendingPdfAttachment[] = [];
+    try {
+      const hydrated = await hydrateMessageMedia(precedingUser);
+      images = hydrated.images;
+      pdfs = hydrated.pdfs;
+    } catch (error) {
+      setIsTyping(false);
+      toast.error("Failed to load message attachments for regeneration.");
+      console.warn("Failed to hydrate message media:", error);
+      return;
+    }
 
     await runModelRequest({
       historyMessages: messages.slice(0, userIndex),

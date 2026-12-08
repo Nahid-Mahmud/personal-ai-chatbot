@@ -128,6 +128,43 @@ const chatSlice = createSlice({
         }
       }
     },
+    appendMessageReasoning: (state, action: PayloadAction<{ id: string; chunk: string }>) => {
+      const active = state.conversations.find((c) => c.id === state.activeConversationId);
+      const ordered = active
+        ? [active, ...state.conversations.filter((c) => c.id !== active.id)]
+        : state.conversations;
+
+      for (const conversation of ordered) {
+        const message = conversation.messages.find((m) => m.id === action.payload.id);
+        if (message) {
+          message.reasoning = (message.reasoning ?? "") + action.payload.chunk;
+          message.isReasoningStreaming = true;
+          conversation.updatedAt = Date.now();
+          return;
+        }
+      }
+    },
+    finalizeMessageReasoning: (
+      state,
+      action: PayloadAction<{ id: string; durationMs?: number }>
+    ) => {
+      const active = state.conversations.find((c) => c.id === state.activeConversationId);
+      const ordered = active
+        ? [active, ...state.conversations.filter((c) => c.id !== active.id)]
+        : state.conversations;
+
+      for (const conversation of ordered) {
+        const message = conversation.messages.find((m) => m.id === action.payload.id);
+        if (message) {
+          message.isReasoningStreaming = false;
+          if (action.payload.durationMs !== undefined) {
+            message.reasoningDurationMs = action.payload.durationMs;
+          }
+          conversation.updatedAt = Date.now();
+          return;
+        }
+      }
+    },
     truncateMessagesFrom: (
       state,
       action: PayloadAction<{ conversationId: string; messageId: string; inclusive?: boolean }>
@@ -149,6 +186,8 @@ export const {
   deleteConversation,
   addMessage,
   appendMessageContent,
+  appendMessageReasoning,
+  finalizeMessageReasoning,
   truncateMessagesFrom,
 } = chatSlice.actions;
 export default chatSlice.reducer;

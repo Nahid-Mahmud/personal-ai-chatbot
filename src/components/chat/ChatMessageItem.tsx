@@ -15,7 +15,7 @@ import {
   Terminal,
   User,
 } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import Markdown, { Components } from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
@@ -32,6 +32,7 @@ import { MermaidDiagram } from "./MermaidDiagram";
 interface ChatMessageItemProps {
   message: Message;
   isTyping?: boolean;
+  isLastMessage?: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
 }
@@ -42,11 +43,15 @@ interface ReasoningBlock {
   kind: ReasoningKind;
   content: string;
   isStreaming: boolean;
+  durationMs?: number;
 }
 
-const REASONING_TAG_PATTERN = "think|thinking|thought|reasoning|plan";
 const FENCE_REASONING_CLOSED_REGEX = /^\s*(?:\.{3}|…)`{2,}([\s\S]*?)⟹/;
 const FENCE_REASONING_OPEN_REGEX = /^\s*(?:\.{3}|…)`{2,}([\s\S]*)$/;
+const CLOSED_REASONING_TAG_REGEX =
+  /<\s*(think|thinking|thought|reasoning|plan|\.{3}|…)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi;
+const OPEN_REASONING_TAG_REGEX =
+  /<\s*(think|thinking|thought|reasoning|plan|\.{3}|…)\s*>([\s\S]*)$/i;
 
 function parseAssistantContent(raw: string): {
   reasoningBlocks: ReasoningBlock[];
@@ -81,11 +86,7 @@ function parseAssistantContent(raw: string): {
     }
   }
 
-  const closedRegex = new RegExp(
-    `<\\s*(${REASONING_TAG_PATTERN})\\s*>([\\s\\S]*?)<\\s*\\/\\s*\\1\\s*>`,
-    "gi"
-  );
-  stripped = stripped.replace(closedRegex, (_, tag: string, inner: string) => {
+  stripped = stripped.replace(CLOSED_REASONING_TAG_REGEX, (_, tag: string, inner: string) => {
     const trimmed = inner.trim();
     if (trimmed) {
       reasoningBlocks.push({
@@ -97,8 +98,7 @@ function parseAssistantContent(raw: string): {
     return "";
   });
 
-  const openRegex = new RegExp(`<\\s*(${REASONING_TAG_PATTERN})\\s*>([\\s\\S]*)$`, "i");
-  const openMatch = stripped.match(openRegex);
+  const openMatch = stripped.match(OPEN_REASONING_TAG_REGEX);
   if (openMatch) {
     const trimmed = openMatch[2].trim();
     if (trimmed) {
@@ -116,39 +116,97 @@ function parseAssistantContent(raw: string): {
 }
 
 function ReasoningAccordion({ block }: { block: ReasoningBlock }) {
+  const contentId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const isPinnedToBottomRef = useRef(true);
+  const hasUserToggledRef = useRef(false);
+  const prevStreamingRef = useRef(block.isStreaming);
+  const streamStartRef = useRef<number | null>(block.isStreaming ? Date.now() : null);
+
   const [isOpen, setIsOpen] = useState(block.isStreaming);
+  const [elapsedSeconds, setElapsedSeconds] = useState(1);
 
   useEffect(() => {
-    setIsOpen(block.isStreaming);
+    if (prevStreamingRef.current !== block.isStreaming) {
+      prevStreamingRef.current = block.isStreaming;
+      if (!hasUserToggledRef.current) {
+        setIsOpen(block.isStreaming);
+      }
+    }
   }, [block.isStreaming]);
 
+  useEffect(() => {
+    if (!block.isStreaming) {
+      streamStartRef.current = null;
+      return;
+    }
+
+    streamStartRef.current ??= Date.now();
+    const updateElapsed = () => {
+      if (streamStartRef.current === null) return;
+      setElapsedSeconds(Math.max(1, Math.floor((Date.now() - streamStartRef.current) / 1000)));
+    };
+
+    updateElapsed();
+    const intervalId = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [block.isStreaming]);
+
+  useEffect(() => {
+    if (!block.isStreaming || !isOpen || !isPinnedToBottomRef.current) return;
+    const el = bodyRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [block.content, block.isStreaming, isOpen]);
+
+  const handleBodyScroll = () => {
+    const el = bodyRef.current;
+    if (!el) return;
+    isPinnedToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+  };
+
+  const handleToggle = () => {
+    hasUserToggledRef.current = true;
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next && block.isStreaming) {
+        isPinnedToBottomRef.current = true;
+      }
+      return next;
+    });
+  };
+
   const Icon = block.kind === "plan" ? ListChecks : Brain;
-  const label =
-    block.kind === "plan"
-      ? block.isStreaming
-        ? "Planning..."
-        : "Plan"
-      : block.isStreaming
-        ? "Thinking..."
-        : "Thought process";
+  const completedThinkLabel =
+    block.durationMs !== undefined
+      ? `Thought for ${Math.max(1, Math.round(block.durationMs / 1000))}s`
+      : "Thought process";
+  const label = block.isStreaming
+    ? block.kind === "plan"
+      ? `Planning... ${elapsedSeconds}s`
+      : `Thinking... ${elapsedSeconds}s`
+    : block.kind === "plan"
+      ? "Plan"
+      : completedThinkLabel;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+    <div className="py-0.5">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         aria-expanded={isOpen}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+        aria-controls={contentId}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <span className="inline-flex items-center gap-2">
-          <Icon
-            className={cn(
-              "h-3.5 w-3.5 text-accent-brand",
-              block.isStreaming && "animate-pulse"
-            )}
-            strokeWidth={1.75}
-          />
-          <span>{label}</span>
+        <Icon
+          className={cn(
+            "h-3.5 w-3.5 text-accent-brand",
+            block.isStreaming && "animate-pulse motion-reduce:animate-none"
+          )}
+          strokeWidth={1.75}
+        />
+        <span className={cn(block.isStreaming && "animate-pulse motion-reduce:animate-none")}>
+          {label}
         </span>
         <ChevronDown
           className={cn(
@@ -159,8 +217,20 @@ function ReasoningAccordion({ block }: { block: ReasoningBlock }) {
         />
       </button>
       {isOpen && (
-        <div className="border-t border-border px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
-          {block.content}
+        <div
+          id={contentId}
+          ref={bodyRef}
+          onScroll={handleBodyScroll}
+          className={cn(
+            "mt-1.5 ml-1.5 border-l-2 border-border pl-3 text-xs leading-relaxed text-muted-foreground",
+            block.isStreaming && "max-h-48 overflow-y-auto pr-2"
+          )}
+        >
+          <div className="prose prose-neutral dark:prose-invert max-w-none text-xs leading-relaxed text-muted-foreground [&_ol]:my-1.5 [&_p]:my-1.5 [&_pre]:my-2 [&_ul]:my-1.5">
+            <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+              {block.content}
+            </Markdown>
+          </div>
         </div>
       )}
     </div>
@@ -381,16 +451,38 @@ const MARKDOWN_COMPONENTS: Components = {
 export const ChatMessageItem = memo(function ChatMessageItem({
   message,
   isTyping = false,
+  isLastMessage = false,
   onRegenerate,
   onEditAndResend,
 }: ChatMessageItemProps) {
   const isUser = message.role === "user";
+  const isStreamingMessage = !isUser && isTyping && isLastMessage;
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(message.content);
-  const { reasoningBlocks, answer } = isUser
+  const parsedContent = isUser
     ? { reasoningBlocks: [], answer: message.content }
     : parseAssistantContent(message.content);
+
+  const reasoningBlocks: ReasoningBlock[] = [];
+  if (!isUser && message.reasoning?.trim()) {
+    reasoningBlocks.push({
+      kind: "think",
+      content: message.reasoning.trim(),
+      isStreaming: Boolean(message.isReasoningStreaming && isStreamingMessage),
+      durationMs: message.reasoningDurationMs,
+    });
+  }
+  for (const block of parsedContent.reasoningBlocks) {
+    reasoningBlocks.push({
+      ...block,
+      isStreaming: block.isStreaming && isStreamingMessage,
+    });
+  }
+
+  const answer = parsedContent.answer;
+  const hasAnswer = answer.length > 0;
+  const hasStreamingReasoning = reasoningBlocks.some((block) => block.isStreaming);
 
   useEffect(() => {
     if (!isEditing) {
@@ -538,49 +630,63 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               <ReasoningAccordion key={`${block.kind}-${index}`} block={block} />
             ))}
 
-            <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
-          <Markdown
-            remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[rehypeKatex]}
-            components={MARKDOWN_COMPONENTS}
-          >
-            {answer}
-          </Markdown>
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handleCopy}
-            title="Copy message"
-            aria-label="Copy message"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-accent-brand" strokeWidth={2} />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Copy</span>
-              </>
+            {isStreamingMessage && !hasAnswer && !hasStreamingReasoning && (
+              <div aria-live="polite" className="space-y-2.5 py-1">
+                <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                <span className="sr-only">Generating response</span>
+              </div>
             )}
-          </button>
-          {onRegenerate && !isTyping && (
-            <button
-              type="button"
-              onClick={() => onRegenerate(message.id)}
-              title="Regenerate response"
-              aria-label="Regenerate response"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>Regenerate</span>
-            </button>
-          )}
-        </div>
+
+            {hasAnswer && (
+              <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
+                <Markdown
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[rehypeKatex]}
+                  components={MARKDOWN_COMPONENTS}
+                >
+                  {answer}
+                </Markdown>
+              </div>
+            )}
+
+            {!isStreamingMessage && (hasAnswer || (onRegenerate && !isTyping)) && (
+              <div className="flex items-center gap-2 pt-1">
+                {hasAnswer && (
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    title="Copy message"
+                    aria-label="Copy message"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-accent-brand" strokeWidth={2} />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                )}
+                {onRegenerate && !isTyping && (
+                  <button
+                    type="button"
+                    onClick={() => onRegenerate(message.id)}
+                    title="Regenerate response"
+                    aria-label="Regenerate response"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Regenerate</span>
+                  </button>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

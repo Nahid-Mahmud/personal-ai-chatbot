@@ -36,6 +36,10 @@ export interface ChatApiMessage {
   images?: string[];
 }
 
+export type StreamChunk =
+  | { type: "reasoning"; text: string }
+  | { type: "content"; text: string };
+
 export interface Message {
   id: string;
   role: "user" | "system";
@@ -44,6 +48,9 @@ export interface Message {
   isError?: boolean;
   images?: ImageAttachment[];
   pdfs?: PdfAttachment[];
+  reasoning?: string;
+  reasoningDurationMs?: number;
+  isReasoningStreaming?: boolean;
 }
 
 export interface Conversation {

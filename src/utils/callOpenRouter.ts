@@ -1,4 +1,9 @@
-import { ChatApiMessage } from "@/types/chat";
+import { ChatApiMessage, StreamChunk } from "@/types/chat";
+
+export interface StreamResult {
+  content: string;
+  reasoning: string;
+}
 
 /**
  * Error thrown by callOpenRouter with an optional HTTP status code from /api/chat.
@@ -14,14 +19,14 @@ export class OpenRouterError extends Error {
 }
 
 /**
- * Sends chat messages to the server-side /api/chat proxy and streams the assistant content.
+ * Sends chat messages to the server-side /api/chat proxy and streams typed chunks.
  */
 export async function callOpenRouter(
   messages: Array<Pick<ChatApiMessage, "role" | "content">>,
   model: string,
-  onChunk?: (chunk: string) => void,
+  onChunk?: (chunk: StreamChunk) => void,
   signal?: AbortSignal
-): Promise<string> {
+): Promise<StreamResult> {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -46,34 +51,59 @@ export async function callOpenRouter(
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    let buffer = "";
     let fullContent = "";
+    let fullReasoning = "";
+
+    const processLine = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      try {
+        const parsed = JSON.parse(trimmed) as Partial<StreamChunk>;
+        if (
+          (parsed.type === "reasoning" || parsed.type === "content") &&
+          typeof parsed.text === "string"
+        ) {
+          const chunk: StreamChunk = { type: parsed.type, text: parsed.text };
+          if (chunk.type === "reasoning") {
+            fullReasoning += chunk.text;
+          } else {
+            fullContent += chunk.text;
+          }
+          onChunk?.(chunk);
+        }
+      } catch {
+        // Ignore incomplete NDJSON lines
+      }
+    };
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        if (chunk.length > 0) {
-          fullContent += chunk;
-          onChunk?.(chunk);
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          processLine(line);
         }
       }
 
-      const trailing = decoder.decode();
-      if (trailing.length > 0) {
-        fullContent += trailing;
-        onChunk?.(trailing);
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        processLine(buffer);
       }
     } finally {
       reader.releaseLock();
     }
 
-    if (fullContent.length === 0) {
+    if (fullContent.length === 0 && fullReasoning.length === 0) {
       throw new OpenRouterError("Received an empty response from /api/chat.");
     }
 
-    return fullContent;
+    return { content: fullContent, reasoning: fullReasoning };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw error;

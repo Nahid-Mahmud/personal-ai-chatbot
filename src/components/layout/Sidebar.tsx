@@ -43,7 +43,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       .filter((conv) => {
         if (!q) return true;
         if (conv.title.toLowerCase().includes(q)) return true;
-        return conv.messages.some((m) => m.content.toLowerCase().includes(q));
+        return conv.messages.some(
+          (m) =>
+            m.content.toLowerCase().includes(q) ||
+            (m.reasoning?.toLowerCase().includes(q) ?? false)
+        );
       })
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }, [conversations, searchQuery]);

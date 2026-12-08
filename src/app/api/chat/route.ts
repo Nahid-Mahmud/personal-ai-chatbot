@@ -22,6 +22,64 @@ const MAX_TOTAL_IMAGES_IN_REQUEST = 8;
 const MAX_PDFS_PER_MESSAGE = 1;
 const MAX_TOTAL_PDFS_IN_REQUEST = 1;
 const MAX_TOTAL_IMAGE_CHARS_IN_REQUEST = 5_000_000;
+const ALLOWED_REASONING_EFFORTS = new Set([
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+]);
+
+function extractReasoningDelta(
+  delta: Record<string, unknown> | undefined
+): string {
+  if (typeof delta?.reasoning === "string") return delta.reasoning;
+  if (typeof delta?.reasoning_content === "string") return delta.reasoning_content;
+
+  if (Array.isArray(delta?.reasoning_details)) {
+    return delta.reasoning_details
+      .map((item) => {
+        if (typeof item !== "object" || item === null) return "";
+        const record = item as Record<string, unknown>;
+        if (typeof record.text === "string") return record.text;
+        if (typeof record.summary === "string") return record.summary;
+        return "";
+      })
+      .join("");
+  }
+
+  return "";
+}
+
+function sanitizeReasoning(
+  value: unknown
+): { effort: string } | { max_tokens: number } | { enabled: boolean } | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const candidate = value as Record<string, unknown>;
+
+  if (typeof candidate.enabled === "boolean") {
+    return { enabled: candidate.enabled };
+  }
+
+  if (
+    typeof candidate.effort === "string" &&
+    ALLOWED_REASONING_EFFORTS.has(candidate.effort)
+  ) {
+    return { effort: candidate.effort };
+  }
+
+  if (
+    typeof candidate.max_tokens === "number" &&
+    Number.isFinite(candidate.max_tokens) &&
+    candidate.max_tokens > 0
+  ) {
+    return { max_tokens: Math.floor(candidate.max_tokens) };
+  }
+
+  return undefined;
+}
 
 function sanitizeContentPart(
   part: unknown
@@ -199,6 +257,8 @@ export async function POST(request: Request) {
   }
 
   try {
+    const reasoning = sanitizeReasoning(body.reasoning) ?? { enabled: true };
+
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -211,6 +271,7 @@ export async function POST(request: Request) {
         model: body.model,
         messages: sanitized.messages,
         stream: true,
+        reasoning,
       }),
       signal: request.signal,
     });
@@ -244,11 +305,27 @@ export async function POST(request: Request) {
 
           try {
             const parsed = JSON.parse(payload) as {
-              choices?: Array<{ delta?: { content?: unknown } }>;
+              choices?: Array<{ delta?: Record<string, unknown> }>;
             };
-            const token = parsed.choices?.[0]?.delta?.content;
-            if (typeof token === "string" && token.length > 0) {
-              controller.enqueue(encoder.encode(token));
+            const delta = parsed.choices?.[0]?.delta;
+            const reasoningText = extractReasoningDelta(delta);
+            const contentText =
+              typeof delta?.content === "string" ? delta.content : "";
+
+            if (reasoningText.length > 0) {
+              controller.enqueue(
+                encoder.encode(
+                  JSON.stringify({ type: "reasoning", text: reasoningText }) + "\n"
+                )
+              );
+            }
+
+            if (contentText.length > 0) {
+              controller.enqueue(
+                encoder.encode(
+                  JSON.stringify({ type: "content", text: contentText }) + "\n"
+                )
+              );
             }
           } catch {
             // Ignore incomplete or malformed SSE JSON frames
@@ -293,7 +370,7 @@ export async function POST(request: Request) {
     return new Response(stream, {
       status: 200,
       headers: {
-        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Type": "application/x-ndjson; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
       },
     });

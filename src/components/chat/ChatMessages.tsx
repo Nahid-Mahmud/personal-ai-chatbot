@@ -70,11 +70,12 @@ export function ChatMessages({
       className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6"
     >
       <div className="mx-auto max-w-3xl space-y-6">
-        {messages.map((message) => (
+        {messages.map((message, index) => (
           <ChatMessageItem
             key={message.id}
             message={message}
             isTyping={isTyping}
+            isLastMessage={index === messages.length - 1}
             onRegenerate={onRegenerate}
             onEditAndResend={onEditAndResend}
           />

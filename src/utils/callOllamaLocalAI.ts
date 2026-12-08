@@ -1,14 +1,15 @@
 // send request to Ollama , local ai
 
-import { ChatApiMessage } from "@/types/chat";
+import { ChatApiMessage, StreamChunk } from "@/types/chat";
+import type { StreamResult } from "@/utils/callOpenRouter";
 
 export async function callOllama(
   messages: ChatApiMessage[],
   model: string = "qwen2.5-coder:7b",
   context?: string, // optional system-level context
-  onChunk?: (chunk: string) => void,
+  onChunk?: (chunk: StreamChunk) => void,
   signal?: AbortSignal
-): Promise<string> {
+): Promise<StreamResult> {
   try {
     // If there's a system context, add it as a system message at the beginning
     const formattedMessages = messages.map((message) => ({
@@ -51,16 +52,25 @@ export async function callOllama(
     const decoder = new TextDecoder();
     let buffer = "";
     let fullContent = "";
+    let fullReasoning = "";
 
     const processLine = (line: string) => {
       const trimmed = line.trim();
       if (!trimmed) return;
       try {
-        const parsed = JSON.parse(trimmed) as { message?: { content?: unknown } };
+        const parsed = JSON.parse(trimmed) as {
+          message?: { content?: unknown; thinking?: unknown };
+        };
+        const thinking = parsed?.message?.thinking;
+        if (typeof thinking === "string" && thinking.length > 0) {
+          fullReasoning += thinking;
+          onChunk?.({ type: "reasoning", text: thinking });
+        }
+
         const token = parsed?.message?.content;
         if (typeof token === "string" && token.length > 0) {
           fullContent += token;
-          onChunk?.(token);
+          onChunk?.({ type: "content", text: token });
         }
       } catch {
         // Ignore incomplete NDJSON lines
@@ -89,7 +99,7 @@ export async function callOllama(
       reader.releaseLock();
     }
 
-    return fullContent;
+    return { content: fullContent, reasoning: fullReasoning };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw error;

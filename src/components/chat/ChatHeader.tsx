@@ -31,7 +31,10 @@ function buildConversationMarkdown(conversation: Conversation): string {
   const sections = conversation.messages.map((message) => {
     const roleLabel = message.role === "user" ? "You" : "Assistant";
     const meta = message.timestamp ? ` (${message.timestamp})` : "";
-    return `## ${roleLabel}${meta}\n\n${message.content}`;
+    const reasoningBlock = message.reasoning?.trim()
+      ? `<details>\n<summary>Thought process</summary>\n\n${message.reasoning.trim()}\n\n</details>\n\n`
+      : "";
+    return `## ${roleLabel}${meta}\n\n${reasoningBlock}${message.content}`;
   });
   return [`# ${conversation.title}`, ...sections].join("\n\n");
 }
