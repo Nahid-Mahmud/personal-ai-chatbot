@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import remarkGfm from "remark-gfm";
 import { MessageImageGrid } from "./MessageImageGrid";
 import { MessagePdfCard } from "./MessagePdfCard";
+import { MermaidDiagram } from "./MermaidDiagram";
 
 interface ChatMessageItemProps {
   message: Message;
@@ -118,9 +119,14 @@ const MARKDOWN_COMPONENTS: Components = {
     const match = /language-(\w+)/.exec(className || "");
     const content = String(children).replace(/\n$/, "");
 
-    return match ? (
-      <MarkdownCodeBlock language={match[1]} content={content} rest={rest} />
-    ) : (
+    if (match) {
+      if (match[1].toLowerCase() === "mermaid") {
+        return <MermaidDiagram content={content} />;
+      }
+      return <MarkdownCodeBlock language={match[1]} content={content} rest={rest} />;
+    }
+
+    return (
       <code
         {...rest}
         className={cn(
