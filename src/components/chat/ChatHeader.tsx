@@ -7,27 +7,78 @@ import { DEFAULT_MODEL_ID } from "@/data/models";
 import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
 import { RootState } from "@/redux/store";
-import { Github, Linkedin, Menu, PlusCircle } from "lucide-react";
+import { Download, Github, Linkedin, Menu, PlusCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Conversation } from "@/types/chat";
 import { AddContextModal } from "../context/AddContextModal";
 import ThemeChange from "../shared/ThemeChange";
 
+function downloadConversationFile(content: string, filename: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function buildConversationMarkdown(conversation: Conversation): string {
+  const sections = conversation.messages.map((message) => {
+    const roleLabel = message.role === "user" ? "You" : "Assistant";
+    const meta = message.timestamp ? ` (${message.timestamp})` : "";
+    return `## ${roleLabel}${meta}\n\n${message.content}`;
+  });
+  return [`# ${conversation.title}`, ...sections].join("\n\n");
+}
+
 export function ChatHeader() {
   const [isAddContextModalOpen, setIsAddContextModalOpen] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const appShell = useAppShell();
 
   const selectedModelFromReduxStore = useSelector((state: RootState) => state.model.model);
   const contextsFromReduxStore = useSelector((state: RootState) => state?.context?.contexts);
   const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
+  const activeConversation = useSelector((state: RootState) => {
+    const conversations: Conversation[] | undefined = state.chat?.conversations;
+    if (!conversations || conversations.length === 0) return undefined;
+    return (
+      conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0]
+    );
+  });
 
   const dispatch = useDispatch();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!isExportMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isExportMenuOpen]);
 
   useEffect(() => {
     if (selectedModelFromReduxStore !== DEFAULT_MODEL_ID) {
@@ -43,6 +94,30 @@ export function ChatHeader() {
 
   const handleContextChange = (contextId: string) => {
     dispatch(selectContext({ id: contextId }));
+  };
+
+  const handleExport = (format: "md" | "json") => {
+    if (!activeConversation) return;
+    const baseName =
+      activeConversation.title
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "conversation";
+
+    if (format === "md") {
+      downloadConversationFile(
+        buildConversationMarkdown(activeConversation),
+        `${baseName}.md`,
+        "text/markdown;charset=utf-8"
+      );
+    } else {
+      downloadConversationFile(
+        JSON.stringify(activeConversation, null, 2),
+        `${baseName}.json`,
+        "application/json;charset=utf-8"
+      );
+    }
+    setIsExportMenuOpen(false);
   };
 
   const activeContextValue = mounted ? selectedContextFromReduxStore || "" : "";
@@ -93,6 +168,48 @@ export function ChatHeader() {
         </div>
 
         <div className="flex items-center gap-1">
+          <div ref={exportMenuRef} className="relative">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!mounted || !activeConversation}
+              onClick={() => setIsExportMenuOpen((prev) => !prev)}
+              aria-expanded={isExportMenuOpen}
+              aria-haspopup="menu"
+              aria-label="Export conversation"
+              title="Export conversation"
+              className="h-9 gap-1.5 rounded-lg px-2.5 text-xs"
+            >
+              <Download className="h-4 w-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Export</span>
+            </Button>
+            {isExportMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-30 mt-1.5 w-44 rounded-lg border border-border bg-card p-1 shadow-md"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleExport("md")}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
+                >
+                  <span>Markdown</span>
+                  <span className="font-mono text-muted-foreground">.md</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleExport("json")}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
+                >
+                  <span>JSON</span>
+                  <span className="font-mono text-muted-foreground">.json</span>
+                </button>
+              </div>
+            )}
+          </div>
           <Link
             target="_blank"
             href="https://www.linkedin.com/in/md-nahid-mahmud/"

@@ -14,12 +14,17 @@ import { ChatMessages } from "./ChatMessages";
 
 import { DEFAULT_MODEL_ID } from "@/data/models";
 import { buildApiMessages } from "@/lib/chatPayload";
-import { saveImageRecord } from "@/lib/imageStorage";
+import { getImageRecords, saveImageRecord } from "@/lib/imageStorage";
 import { RootState } from "@/redux/store";
 import { callOpenRouter } from "@/utils/callOpenRouter";
 import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
-import { addMessage, appendMessageContent, selectConversation } from "@/redux/features/chatSlice";
+import {
+  addMessage,
+  appendMessageContent,
+  selectConversation,
+  truncateMessagesFrom,
+} from "@/redux/features/chatSlice";
 import { callOllama } from "@/utils/callOllamaLocalAI";
 import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 import { toast } from "react-toastify";
@@ -38,6 +43,36 @@ function createTimestamp(): string {
 
 const EMPTY_MESSAGES: Message[] = [];
 const EMPTY_CONVERSATIONS: Conversation[] = [];
+
+async function hydrateMessageMedia(message: Message): Promise<{
+  images: PendingImageAttachment[];
+  pdfs: PendingPdfAttachment[];
+}> {
+  const mediaIds = [
+    ...(message.images?.map((img) => img.id) ?? []),
+    ...(message.pdfs?.map((pdf) => pdf.id) ?? []),
+  ];
+  if (mediaIds.length === 0) {
+    return { images: [], pdfs: [] };
+  }
+
+  const records = await getImageRecords(mediaIds);
+  const images: PendingImageAttachment[] = [];
+  for (const img of message.images ?? []) {
+    const rec = records[img.id];
+    if (rec?.blob) {
+      images.push({ ...img, blob: rec.blob, previewUrl: "" });
+    }
+  }
+  const pdfs: PendingPdfAttachment[] = [];
+  for (const pdf of message.pdfs ?? []) {
+    const rec = records[pdf.id];
+    if (rec?.blob) {
+      pdfs.push({ ...pdf, blob: rec.blob });
+    }
+  }
+  return { images, pdfs };
+}
 
 export function ChatInterface({ conversationId }: { conversationId?: string } = {}) {
   const dispatch = useDispatch();
@@ -96,90 +131,13 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     abortControllerRef.current?.abort();
   };
 
-  const handleSendMessage = async (
-    content: string,
-    pendingImages: PendingImageAttachment[] = [],
-    pendingPdfs: PendingPdfAttachment[] = []
-  ) => {
-    if ((!content.trim() && pendingImages.length === 0 && pendingPdfs.length === 0) || isTyping) return;
-
-    if (useLocalAi && localAiModel === "") {
-      toast.error("Please select a local model");
-      return;
-    }
-
-    if (useLocalAi && pendingPdfs.length > 0) {
-      toast.error("PDF attachments are only supported with cloud models. Please disable Local AI to send a PDF.");
-      return;
-    }
-
-    if (pendingImages.length > 0 || pendingPdfs.length > 0) {
-      const createdAt = Date.now();
-      const saveResults = await Promise.all([
-        ...pendingImages.map((img) =>
-          saveImageRecord({
-            id: img.id,
-            blob: img.blob,
-            mimeType: img.mimeType,
-            name: img.name,
-            size: img.size,
-            width: img.width,
-            height: img.height,
-            createdAt,
-          })
-        ),
-        ...pendingPdfs.map((pdf) =>
-          saveImageRecord({
-            id: pdf.id,
-            blob: pdf.blob,
-            mimeType: pdf.mimeType,
-            name: pdf.name,
-            size: pdf.size,
-            createdAt,
-          })
-        ),
-      ]);
-      if (saveResults.some((result) => !result.persisted)) {
-        toast.warn("Attachment storage is unavailable in this browser session; files may not survive page reload.");
-      }
-    }
-
-    const attachments: ImageAttachment[] = pendingImages.map((img) => ({
-      id: img.id,
-      name: img.name,
-      mimeType: img.mimeType,
-      size: img.size,
-      width: img.width,
-      height: img.height,
-    }));
-
-    const pdfAttachments: PdfAttachment[] = pendingPdfs.map((pdf) => ({
-      id: pdf.id,
-      name: pdf.name,
-      mimeType: pdf.mimeType,
-      size: pdf.size,
-    }));
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: "user",
-      content,
-      timestamp: createTimestamp(),
-      ...(attachments.length > 0 ? { images: attachments } : {}),
-      ...(pdfAttachments.length > 0 ? { pdfs: pdfAttachments } : {}),
-    };
-
-    dispatch(addMessage(userMessage));
-    const targetConversationId = activeConversation?.id ?? activeConversationId;
-    if (
-      !conversationId &&
-      targetConversationId &&
-      typeof window !== "undefined" &&
-      window.location.pathname === "/chat"
-    ) {
-      // Update the URL without triggering a Next.js route transition that would unmount ChatInterface and abort the stream.
-      window.history.replaceState(null, "", `/chat/${targetConversationId}`);
-    }
+  const runModelRequest = async (params: {
+    historyMessages: Message[];
+    newContent: string;
+    newImages: PendingImageAttachment[];
+    newPdfs: PendingPdfAttachment[];
+  }) => {
+    const { historyMessages, newContent, newImages, newPdfs } = params;
     setIsTyping(true);
 
     const abortController = new AbortController();
@@ -237,10 +195,10 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         : undefined;
 
       const apiMessages = await buildApiMessages({
-        historyMessages: messages,
-        newContent: content,
-        newImages: pendingImages,
-        newPdfs: pendingPdfs,
+        historyMessages,
+        newContent,
+        newImages,
+        newPdfs,
         systemContext: contextData?.content,
         useLocalAi,
       });
@@ -249,7 +207,6 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
         return;
       }
 
-      // Call API
       let responseContent = "";
 
       if (useLocalAi) {
@@ -293,9 +250,9 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       }
 
       const hasAttachments =
-        pendingImages.length > 0 ||
-        pendingPdfs.length > 0 ||
-        messages.some((m: Message) => (m.images?.length ?? 0) > 0 || (m.pdfs?.length ?? 0) > 0);
+        newImages.length > 0 ||
+        newPdfs.length > 0 ||
+        historyMessages.some((m: Message) => (m.images?.length ?? 0) > 0 || (m.pdfs?.length ?? 0) > 0);
       const errorText = getFriendlyErrorMessage(error, useLocalAi, hasAttachments);
 
       if (hasCreatedAssistantMessage) {
@@ -321,9 +278,194 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
     }
   };
 
+  const sendWithHistory = async (
+    historyMessages: Message[],
+    content: string,
+    pendingImages: PendingImageAttachment[] = [],
+    pendingPdfs: PendingPdfAttachment[] = [],
+    options?: {
+      persistMedia?: boolean;
+      existingImages?: ImageAttachment[];
+      existingPdfs?: PdfAttachment[];
+    }
+  ) => {
+    const shouldPersistMedia = options?.persistMedia ?? true;
+    if ((!content.trim() && pendingImages.length === 0 && pendingPdfs.length === 0 && !options?.existingImages?.length && !options?.existingPdfs?.length) || isTyping) {
+      return;
+    }
+
+    if (useLocalAi && localAiModel === "") {
+      toast.error("Please select a local model");
+      return;
+    }
+
+    const totalPdfCount = pendingPdfs.length || options?.existingPdfs?.length || 0;
+    if (useLocalAi && totalPdfCount > 0) {
+      toast.error("PDF attachments are only supported with cloud models. Please disable Local AI to send a PDF.");
+      return;
+    }
+
+    if (shouldPersistMedia && (pendingImages.length > 0 || pendingPdfs.length > 0)) {
+      const createdAt = Date.now();
+      const saveResults = await Promise.all([
+        ...pendingImages.map((img) =>
+          saveImageRecord({
+            id: img.id,
+            blob: img.blob,
+            mimeType: img.mimeType,
+            name: img.name,
+            size: img.size,
+            width: img.width,
+            height: img.height,
+            createdAt,
+          })
+        ),
+        ...pendingPdfs.map((pdf) =>
+          saveImageRecord({
+            id: pdf.id,
+            blob: pdf.blob,
+            mimeType: pdf.mimeType,
+            name: pdf.name,
+            size: pdf.size,
+            createdAt,
+          })
+        ),
+      ]);
+      if (saveResults.some((result) => !result.persisted)) {
+        toast.warn("Attachment storage is unavailable in this browser session; files may not survive page reload.");
+      }
+    }
+
+    const attachments: ImageAttachment[] =
+      options?.existingImages ??
+      pendingImages.map((img) => ({
+        id: img.id,
+        name: img.name,
+        mimeType: img.mimeType,
+        size: img.size,
+        width: img.width,
+        height: img.height,
+      }));
+
+    const pdfAttachments: PdfAttachment[] =
+      options?.existingPdfs ??
+      pendingPdfs.map((pdf) => ({
+        id: pdf.id,
+        name: pdf.name,
+        mimeType: pdf.mimeType,
+        size: pdf.size,
+      }));
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: "user",
+      content,
+      timestamp: createTimestamp(),
+      ...(attachments.length > 0 ? { images: attachments } : {}),
+      ...(pdfAttachments.length > 0 ? { pdfs: pdfAttachments } : {}),
+    };
+
+    dispatch(addMessage(userMessage));
+    const targetConversationId = activeConversation?.id ?? activeConversationId;
+    if (
+      !conversationId &&
+      targetConversationId &&
+      typeof window !== "undefined" &&
+      window.location.pathname === "/chat"
+    ) {
+      // Update the URL without triggering a Next.js route transition that would unmount ChatInterface and abort the stream.
+      window.history.replaceState(null, "", `/chat/${targetConversationId}`);
+    }
+
+    await runModelRequest({
+      historyMessages,
+      newContent: content,
+      newImages: pendingImages,
+      newPdfs: pendingPdfs,
+    });
+  };
+
+  const handleSendMessage = async (
+    content: string,
+    pendingImages: PendingImageAttachment[] = [],
+    pendingPdfs: PendingPdfAttachment[] = []
+  ) => {
+    await sendWithHistory(messages, content, pendingImages, pendingPdfs);
+  };
+
+  const handleRegenerate = async (assistantMessageId: string) => {
+    if (isTyping || !activeConversation) return;
+    const assistantIndex = messages.findIndex((m) => m.id === assistantMessageId);
+    if (assistantIndex < 0) return;
+
+    let userIndex = -1;
+    for (let i = assistantIndex - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "user") {
+        userIndex = i;
+        break;
+      }
+    }
+    if (userIndex < 0) return;
+
+    if (useLocalAi && localAiModel === "") {
+      toast.error("Please select a local model");
+      return;
+    }
+
+    const precedingUser = messages[userIndex];
+    if (useLocalAi && (precedingUser.pdfs?.length ?? 0) > 0) {
+      toast.error("PDF attachments are only supported with cloud models. Please disable Local AI to send a PDF.");
+      return;
+    }
+
+    const { images, pdfs } = await hydrateMessageMedia(precedingUser);
+    dispatch(
+      truncateMessagesFrom({
+        conversationId: activeConversation.id,
+        messageId: assistantMessageId,
+        inclusive: true,
+      })
+    );
+
+    await runModelRequest({
+      historyMessages: messages.slice(0, userIndex),
+      newContent: precedingUser.content,
+      newImages: images,
+      newPdfs: pdfs,
+    });
+  };
+
+  const handleEditAndResend = async (userMessageId: string, nextContent: string) => {
+    if (isTyping || !activeConversation) return;
+    const userIndex = messages.findIndex((m) => m.id === userMessageId);
+    if (userIndex < 0) return;
+
+    const targetMessage = messages[userIndex];
+    const { images, pdfs } = await hydrateMessageMedia(targetMessage);
+    dispatch(
+      truncateMessagesFrom({
+        conversationId: activeConversation.id,
+        messageId: userMessageId,
+        inclusive: true,
+      })
+    );
+
+    await sendWithHistory(messages.slice(0, userIndex), nextContent, images, pdfs, {
+      persistMedia: false,
+      existingImages: targetMessage.images,
+      existingPdfs: targetMessage.pdfs,
+    });
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <ChatMessages messages={messages} isTyping={isTyping} onSelectPrompt={handleSendMessage} />
+      <ChatMessages
+        messages={messages}
+        isTyping={isTyping}
+        onSelectPrompt={handleSendMessage}
+        onRegenerate={handleRegenerate}
+        onEditAndResend={handleEditAndResend}
+      />
       <ChatInput onSendMessage={handleSendMessage} onStopGenerating={handleStopGenerating} isTyping={isTyping} />
     </div>
   );

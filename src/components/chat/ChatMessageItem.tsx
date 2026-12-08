@@ -3,33 +3,168 @@
 
 import { cn } from "@/lib/utils";
 import { Message } from "@/types/chat";
-import { AlertCircle, Check, Copy, Terminal, User } from "lucide-react";
-import { memo, useState } from "react";
+import {
+  AlertCircle,
+  Brain,
+  Check,
+  ChevronDown,
+  Copy,
+  ListChecks,
+  Pencil,
+  RotateCcw,
+  Terminal,
+  User,
+} from "lucide-react";
+import { memo, useEffect, useState } from "react";
 import Markdown, { Components } from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { toast } from "react-toastify";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import { DataCodeBlock } from "./DataCodeBlock";
+import { HtmlPreviewBlock } from "./HtmlPreviewBlock";
 import { MessageImageGrid } from "./MessageImageGrid";
 import { MessagePdfCard } from "./MessagePdfCard";
 import { MermaidDiagram } from "./MermaidDiagram";
 
 interface ChatMessageItemProps {
   message: Message;
+  isTyping?: boolean;
+  onRegenerate?: (messageId: string) => void;
+  onEditAndResend?: (messageId: string, nextContent: string) => void;
 }
 
+type ReasoningKind = "think" | "plan";
+
+interface ReasoningBlock {
+  kind: ReasoningKind;
+  content: string;
+  isStreaming: boolean;
+}
+
+const REASONING_TAG_PATTERN = "think|thinking|thought|reasoning|plan";
+const FENCE_REASONING_CLOSED_REGEX = /^\s*(?:\.{3}|…)`{2,}([\s\S]*?)⟹/;
+const FENCE_REASONING_OPEN_REGEX = /^\s*(?:\.{3}|…)`{2,}([\s\S]*)$/;
+
 function parseAssistantContent(raw: string): {
-  thinking: string | null;
+  reasoningBlocks: ReasoningBlock[];
   answer: string;
 } {
-  const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
-  const thinking = thinkMatch ? thinkMatch[1].trim() : null;
-  const answer = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/<\/?answer>/gi, "")
-    .trim();
+  const reasoningBlocks: ReasoningBlock[] = [];
+  let stripped = raw;
 
-  return { thinking, answer };
+  const fenceClosedMatch = stripped.match(FENCE_REASONING_CLOSED_REGEX);
+  if (fenceClosedMatch) {
+    const trimmed = fenceClosedMatch[1].trim();
+    if (trimmed) {
+      reasoningBlocks.push({
+        kind: "think",
+        content: trimmed,
+        isStreaming: false,
+      });
+    }
+    stripped = stripped.slice(fenceClosedMatch[0].length);
+  } else {
+    const fenceOpenMatch = stripped.match(FENCE_REASONING_OPEN_REGEX);
+    if (fenceOpenMatch) {
+      const trimmed = fenceOpenMatch[1].trim();
+      if (trimmed) {
+        reasoningBlocks.push({
+          kind: "think",
+          content: trimmed,
+          isStreaming: true,
+        });
+      }
+      stripped = "";
+    }
+  }
+
+  const closedRegex = new RegExp(
+    `<\\s*(${REASONING_TAG_PATTERN})\\s*>([\\s\\S]*?)<\\s*\\/\\s*\\1\\s*>`,
+    "gi"
+  );
+  stripped = stripped.replace(closedRegex, (_, tag: string, inner: string) => {
+    const trimmed = inner.trim();
+    if (trimmed) {
+      reasoningBlocks.push({
+        kind: tag.toLowerCase() === "plan" ? "plan" : "think",
+        content: trimmed,
+        isStreaming: false,
+      });
+    }
+    return "";
+  });
+
+  const openRegex = new RegExp(`<\\s*(${REASONING_TAG_PATTERN})\\s*>([\\s\\S]*)$`, "i");
+  const openMatch = stripped.match(openRegex);
+  if (openMatch) {
+    const trimmed = openMatch[2].trim();
+    if (trimmed) {
+      reasoningBlocks.push({
+        kind: openMatch[1].toLowerCase() === "plan" ? "plan" : "think",
+        content: trimmed,
+        isStreaming: true,
+      });
+    }
+    stripped = stripped.slice(0, openMatch.index ?? 0);
+  }
+
+  const answer = stripped.replace(/<\s*\/?\s*answer\s*>/gi, "").trim();
+  return { reasoningBlocks, answer };
+}
+
+function ReasoningAccordion({ block }: { block: ReasoningBlock }) {
+  const [isOpen, setIsOpen] = useState(block.isStreaming);
+
+  useEffect(() => {
+    setIsOpen(block.isStreaming);
+  }, [block.isStreaming]);
+
+  const Icon = block.kind === "plan" ? ListChecks : Brain;
+  const label =
+    block.kind === "plan"
+      ? block.isStreaming
+        ? "Planning..."
+        : "Plan"
+      : block.isStreaming
+        ? "Thinking..."
+        : "Thought process";
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+      >
+        <span className="inline-flex items-center gap-2">
+          <Icon
+            className={cn(
+              "h-3.5 w-3.5 text-accent-brand",
+              block.isStreaming && "animate-pulse"
+            )}
+            strokeWidth={1.75}
+          />
+          <span>{label}</span>
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-200",
+            isOpen && "rotate-180"
+          )}
+          strokeWidth={1.75}
+        />
+      </button>
+      {isOpen && (
+        <div className="border-t border-border px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
+          {block.content}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function formatMessageTime(timestamp?: string): string {
@@ -120,8 +255,15 @@ const MARKDOWN_COMPONENTS: Components = {
     const content = String(children).replace(/\n$/, "");
 
     if (match) {
-      if (match[1].toLowerCase() === "mermaid") {
+      const lang = match[1].toLowerCase();
+      if (lang === "mermaid") {
         return <MermaidDiagram content={content} />;
+      }
+      if (lang === "html" || lang === "svg") {
+        return <HtmlPreviewBlock language={lang} content={content} />;
+      }
+      if (lang === "csv" || lang === "json" || lang === "diff") {
+        return <DataCodeBlock language={lang} content={content} />;
       }
       return <MarkdownCodeBlock language={match[1]} content={content} rest={rest} />;
     }
@@ -236,12 +378,25 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
 };
 
-export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMessageItemProps) {
+export const ChatMessageItem = memo(function ChatMessageItem({
+  message,
+  isTyping = false,
+  onRegenerate,
+  onEditAndResend,
+}: ChatMessageItemProps) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
-  const { answer } = isUser
-    ? { answer: message.content }
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState(message.content);
+  const { reasoningBlocks, answer } = isUser
+    ? { reasoningBlocks: [], answer: message.content }
     : parseAssistantContent(message.content);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setEditDraft(message.content);
+    }
+  }, [isEditing, message.content]);
 
   const handleCopy = async () => {
     if (isUser) return;
@@ -256,11 +411,33 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMe
 
   const formattedTime = formatMessageTime(message.timestamp);
 
+  const handleSaveEdit = () => {
+    const trimmed = editDraft.trim();
+    if (!trimmed || !onEditAndResend) return;
+    setIsEditing(false);
+    onEditAndResend(message.id, trimmed);
+  };
+
   if (isUser) {
     return (
-      <div className="flex items-start justify-end gap-3">
-        <div className="max-w-[85%] space-y-1.5 sm:max-w-[75%]">
+      <div className="group flex items-start justify-end gap-3">
+        <div className={cn("max-w-[85%] space-y-1.5 sm:max-w-[75%]", isEditing && "w-full sm:w-[75%]")}>
           <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+            {onEditAndResend && !isTyping && !isEditing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditDraft(message.content);
+                  setIsEditing(true);
+                }}
+                aria-label="Edit message"
+                title="Edit message"
+                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+              >
+                <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                <span>Edit</span>
+              </button>
+            )}
             {formattedTime && <span>{formattedTime}</span>}
             <span className="font-medium text-foreground">You</span>
           </div>
@@ -271,8 +448,50 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMe
             {message.images && message.images.length > 0 && (
               <MessageImageGrid images={message.images} />
             )}
-            {message.content.trim().length > 0 && (
-              <div className="break-words whitespace-pre-wrap">{message.content}</div>
+            {isEditing ? (
+              <div className="space-y-2">
+                <textarea
+                  value={editDraft}
+                  onChange={(e) => setEditDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                      handleSaveEdit();
+                    } else if (e.key === "Escape") {
+                      e.preventDefault();
+                      setIsEditing(false);
+                      setEditDraft(message.content);
+                    }
+                  }}
+                  rows={3}
+                  aria-label="Edit message content"
+                  className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditing(false);
+                      setEditDraft(message.content);
+                    }}
+                    className="cursor-pointer rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveEdit}
+                    disabled={!editDraft.trim()}
+                    className="cursor-pointer rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Save & Resend
+                  </button>
+                </div>
+              </div>
+            ) : (
+              message.content.trim().length > 0 && (
+                <div className="break-words whitespace-pre-wrap">{message.content}</div>
+              )
             )}
           </div>
         </div>
@@ -315,16 +534,21 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMe
           </div>
         ) : (
           <>
+            {reasoningBlocks.map((block, index) => (
+              <ReasoningAccordion key={`${block.kind}-${index}`} block={block} />
+            ))}
+
             <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
           <Markdown
-            remarkPlugins={[remarkGfm]}
+            remarkPlugins={[remarkGfm, remarkMath]}
+            rehypePlugins={[rehypeKatex]}
             components={MARKDOWN_COMPONENTS}
           >
             {answer}
           </Markdown>
         </div>
 
-        <div className="flex items-center pt-1">
+        <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
             onClick={handleCopy}
@@ -344,6 +568,18 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMe
               </>
             )}
           </button>
+          {onRegenerate && !isTyping && (
+            <button
+              type="button"
+              onClick={() => onRegenerate(message.id)}
+              title="Regenerate response"
+              aria-label="Regenerate response"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Regenerate</span>
+            </button>
+          )}
         </div>
           </>
         )}

@@ -5,7 +5,7 @@ import { deleteImageRecords } from "@/lib/imageStorage";
 import { createConversation, deleteConversation, selectConversation } from "@/redux/features/chatSlice";
 import { RootState } from "@/redux/store";
 import { Conversation } from "@/types/chat";
-import { MessageSquare, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { MessageSquare, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +23,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const conversations: Conversation[] = useSelector(
     (state: RootState) => state.chat?.conversations ?? EMPTY_CONVERSATIONS
@@ -36,10 +37,16 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   }, []);
 
   const historyConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return conversations
       .filter((conv) => conv.messages.some((m) => m.role === "user"))
+      .filter((conv) => {
+        if (!q) return true;
+        if (conv.title.toLowerCase().includes(q)) return true;
+        return conv.messages.some((m) => m.content.toLowerCase().includes(q));
+      })
       .sort((a, b) => b.updatedAt - a.updatedAt);
-  }, [conversations]);
+  }, [conversations, searchQuery]);
 
   const handleNewChat = () => {
     dispatch(createConversation());
@@ -86,6 +93,32 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
         <div className="mt-6 flex flex-col">
           <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">History</p>
+          {mounted && conversations.some((conv) => conv.messages.some((m) => m.role === "user")) && (
+            <div className="relative mb-2">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.75}
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search chats..."
+                aria-label="Search saved conversations"
+                className="h-8 w-full rounded-lg border border-border bg-background pr-7 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+          )}
           {mounted && historyConversations.length > 0 ? (
             <div className="space-y-1">
               {historyConversations.map((conv) => {
@@ -140,7 +173,9 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
               })}
             </div>
           ) : (
-            <p className="px-2 py-1 text-xs text-muted-foreground/70">No chat history yet</p>
+            <p className="px-2 py-1 text-xs text-muted-foreground/70">
+              {searchQuery.trim() ? "No matching chats" : "No chat history yet"}
+            </p>
           )}
         </div>
       </div>

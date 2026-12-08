@@ -9,6 +9,8 @@ interface ChatMessagesProps {
   messages: Message[];
   isTyping: boolean;
   onSelectPrompt?: (prompt: string) => void;
+  onRegenerate?: (messageId: string) => void;
+  onEditAndResend?: (messageId: string, nextContent: string) => void;
 }
 
 const STARTER_PROMPTS = [
@@ -19,7 +21,13 @@ const STARTER_PROMPTS = [
 
 const BOTTOM_PIN_THRESHOLD_PX = 80;
 
-export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessagesProps) {
+export function ChatMessages({
+  messages,
+  isTyping,
+  onSelectPrompt,
+  onRegenerate,
+  onEditAndResend,
+}: ChatMessagesProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isPinnedToBottomRef = useRef(true);
   const prevMessageCountRef = useRef(messages.length);
@@ -63,7 +71,13 @@ export function ChatMessages({ messages, isTyping, onSelectPrompt }: ChatMessage
     >
       <div className="mx-auto max-w-3xl space-y-6">
         {messages.map((message) => (
-          <ChatMessageItem key={message.id} message={message} />
+          <ChatMessageItem
+            key={message.id}
+            message={message}
+            isTyping={isTyping}
+            onRegenerate={onRegenerate}
+            onEditAndResend={onEditAndResend}
+          />
         ))}
 
         {messages.length <= 1 && !isTyping && onSelectPrompt && (

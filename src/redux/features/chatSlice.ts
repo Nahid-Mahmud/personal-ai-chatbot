@@ -128,6 +128,18 @@ const chatSlice = createSlice({
         }
       }
     },
+    truncateMessagesFrom: (
+      state,
+      action: PayloadAction<{ conversationId: string; messageId: string; inclusive?: boolean }>
+    ) => {
+      const conversation = state.conversations.find((c) => c.id === action.payload.conversationId);
+      if (!conversation) return;
+      const index = conversation.messages.findIndex((m) => m.id === action.payload.messageId);
+      if (index === -1) return;
+      const cutIndex = action.payload.inclusive === false ? index + 1 : index;
+      conversation.messages = conversation.messages.slice(0, cutIndex);
+      conversation.updatedAt = Date.now();
+    },
   },
 });
 
@@ -137,5 +149,6 @@ export const {
   deleteConversation,
   addMessage,
   appendMessageContent,
+  truncateMessagesFrom,
 } = chatSlice.actions;
 export default chatSlice.reducer;
