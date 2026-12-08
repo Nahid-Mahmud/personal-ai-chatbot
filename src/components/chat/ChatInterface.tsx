@@ -86,6 +86,7 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
 
   const useLocalAi = useSelector((state: RootState) => state.localAi.localAi);
   const localAiModel = useSelector((state: RootState) => state.localAi.localAiModel);
+  const reasoningEnabled = useSelector((state: RootState) => state.model?.reasoningEnabled ?? false);
 
   // Get active conversation messages from Redux store
   const conversations: Conversation[] = useSelector(
@@ -263,7 +264,8 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
           apiMessages,
           DEFAULT_MODEL_ID,
           handleChunk,
-          abortController.signal
+          abortController.signal,
+          { reasoning: { enabled: reasoningEnabled } }
         );
       }
 

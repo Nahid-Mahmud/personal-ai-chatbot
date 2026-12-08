@@ -63,11 +63,24 @@ const migrations: MigrationManifest = {
     }
     return state;
   },
+  2: (state: PersistedState): PersistedState => {
+    if (!state) return state;
+    const legacyState = state as PersistedState & {
+      model?: { reasoningEnabled?: boolean };
+    };
+    return {
+      ...legacyState,
+      model: {
+        ...legacyState.model,
+        reasoningEnabled: false,
+      },
+    } as PersistedState;
+  },
 };
 
 const persistConfig = {
   key: "root",
-  version: 1,
+  version: 2,
   storage: typeof window !== "undefined" && window.localStorage ? storage : noopStorage,
   whitelist: ["model", "context", "chat", "localAi"],
   migrate: createMigrate(migrations, { debug: false }),

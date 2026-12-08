@@ -4,9 +4,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatImageBytes, MAX_IMAGES_PER_MESSAGE, prepareImageFile } from "@/lib/imageUtils";
 import { isPdfFile, MAX_PDFS_PER_MESSAGE, preparePdfFile } from "@/lib/pdfUtils";
 import { cn } from "@/lib/utils";
+import { toggleReasoning } from "@/redux/features/chatModelSlice";
+import { RootState } from "@/redux/store";
 import { PendingImageAttachment, PendingPdfAttachment } from "@/types/chat";
-import { ArrowUp, FileText, Loader2, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Brain, FileText, Loader2, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { ImageLightboxModal, LightboxImageItem } from "./ImageLightboxModal";
 
@@ -27,6 +30,10 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   const [isProcessingAttachments, setIsProcessingAttachments] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const dispatch = useDispatch();
+  const reasoningEnabled = useSelector((state: RootState) => state.model?.reasoningEnabled ?? false);
+  const isReasoningEnabled = mounted ? reasoningEnabled : false;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +42,10 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   pendingImagesRef.current = pendingImages;
   const pendingPdfsRef = useRef<PendingPdfAttachment[]>([]);
   pendingPdfsRef.current = pendingPdfs;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -376,6 +387,30 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
               ) : (
                 <Paperclip className="h-4 w-4" strokeWidth={1.75} />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => dispatch(toggleReasoning())}
+              disabled={!mounted || isTyping}
+              aria-pressed={isReasoningEnabled}
+              aria-label={
+                isReasoningEnabled ? "Disable reasoning" : "Enable reasoning"
+              }
+              title={
+                isReasoningEnabled
+                  ? "Reasoning enabled — click to disable"
+                  : "Reasoning disabled — click to enable"
+              }
+              className={cn(
+                "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
+                isReasoningEnabled
+                  ? "border-accent-brand/40 bg-accent-brand/10 text-accent-brand hover:bg-accent-brand/15 dark:bg-accent-brand/15 dark:hover:bg-accent-brand/20"
+                  : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+              )}
+            >
+              <Brain className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden sm:inline">Reasoning</span>
             </button>
 
             <Textarea

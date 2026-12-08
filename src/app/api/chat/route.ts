@@ -257,7 +257,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const reasoning = sanitizeReasoning(body.reasoning) ?? { enabled: true };
+    const reasoning = sanitizeReasoning(body.reasoning) ?? { enabled: false };
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",

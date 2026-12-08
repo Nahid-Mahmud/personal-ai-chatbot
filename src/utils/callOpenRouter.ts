@@ -5,6 +5,10 @@ export interface StreamResult {
   reasoning: string;
 }
 
+export interface OpenRouterRequestOptions {
+  reasoning?: { enabled: boolean };
+}
+
 /**
  * Error thrown by callOpenRouter with an optional HTTP status code from /api/chat.
  */
@@ -25,7 +29,8 @@ export async function callOpenRouter(
   messages: Array<Pick<ChatApiMessage, "role" | "content">>,
   model: string,
   onChunk?: (chunk: StreamChunk) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options?: OpenRouterRequestOptions
 ): Promise<StreamResult> {
   try {
     const response = await fetch("/api/chat", {
@@ -36,6 +41,7 @@ export async function callOpenRouter(
       body: JSON.stringify({
         model,
         messages,
+        ...(options?.reasoning ? { reasoning: options.reasoning } : {}),
       }),
       signal,
     });
