@@ -17,6 +17,20 @@ interface ChatMessageItemProps {
   message: Message;
 }
 
+function parseAssistantContent(raw: string): {
+  thinking: string | null;
+  answer: string;
+} {
+  const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
+  const thinking = thinkMatch ? thinkMatch[1].trim() : null;
+  const answer = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<\/?answer>/gi, "")
+    .trim();
+
+  return { thinking, answer };
+}
+
 function formatMessageTime(timestamp?: string): string {
   if (!timestamp) return "";
   const parsed = new Date(timestamp);
@@ -219,11 +233,14 @@ const MARKDOWN_COMPONENTS: Components = {
 export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMessageItemProps) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
+  const { answer } = isUser
+    ? { answer: message.content }
+    : parseAssistantContent(message.content);
 
   const handleCopy = async () => {
     if (isUser) return;
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(answer);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -297,7 +314,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({ message }: ChatMe
             remarkPlugins={[remarkGfm]}
             components={MARKDOWN_COMPONENTS}
           >
-            {message.content}
+            {answer}
           </Markdown>
         </div>
 

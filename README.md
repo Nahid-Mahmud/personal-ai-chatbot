@@ -135,6 +135,45 @@ src/
 
 The easiest way to deploy this Next.js app is using the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme). See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+### Docker (Standalone)
+
+Build the minimal multi-stage image:
+
+```bash
+docker build -t personal-ai-chatbot .
+```
+
+Run the container in detached mode on port `3000`:
+
+```bash
+docker run -d \
+  --name personal-ai-chatbot \
+  -p 3000:3000 \
+  --env-file .env.local \
+  --restart unless-stopped \
+  personal-ai-chatbot
+```
+
+Or pass the API key directly with `-e`:
+
+```bash
+docker run -d \
+  --name personal-ai-chatbot \
+  -p 3000:3000 \
+  -e OPENROUTER_API_KEY="your-openrouter-api-key" \
+  --restart unless-stopped \
+  personal-ai-chatbot
+```
+
+> **Note:** Docker's `--env-file` does not strip quotes around values. If you use `--env-file .env.local`, ensure `OPENROUTER_API_KEY=your-key` is unquoted. Never bake `OPENROUTER_API_KEY` into the image.
+
+Useful container commands:
+
+```bash
+docker logs -f personal-ai-chatbot
+docker stop personal-ai-chatbot && docker rm personal-ai-chatbot
+```
+
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
