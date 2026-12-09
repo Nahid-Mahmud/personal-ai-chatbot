@@ -8,6 +8,7 @@ import { persistAttachments } from "@/lib/persistAttachments";
 import { selectContexts, selectSelectedContext } from "@/redux/features/chatContextSlice";
 import {
   addMessage,
+  createConversation,
   selectActiveConversation,
   selectActiveConversationId,
   selectConversation,
@@ -55,6 +56,13 @@ export function useChatSession(conversationId?: string) {
   useEffect(() => {
     if (!conversationId) {
       syncedConversationIdRef.current = undefined;
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname === "/chat" &&
+        activeConversation?.messages.some((m) => m.role === "user")
+      ) {
+        dispatch(createConversation());
+      }
       return;
     }
     const exists = conversations.some((c) => c.id === conversationId);
@@ -68,7 +76,7 @@ export function useChatSession(conversationId?: string) {
     } else if (conversations.length > 0) {
       router.replace("/chat");
     }
-  }, [conversationId, conversations, activeConversationId, dispatch, router]);
+  }, [conversationId, conversations, activeConversationId, activeConversation, dispatch, router]);
 
   useEffect(() => {
     return () => {

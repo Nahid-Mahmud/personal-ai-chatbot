@@ -7,11 +7,11 @@ import { DEFAULT_MODEL_ID } from "@/data/models";
 import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
 import { RootState } from "@/redux/store";
-import { Download, Github, Linkedin, Menu, PlusCircle } from "lucide-react";
+import { Conversation } from "@/types/chat";
+import { Download, Github, Linkedin, Menu } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Conversation } from "@/types/chat";
 import { AddContextModal } from "../context/AddContextModal";
 import ThemeChange from "../shared/ThemeChange";
 
@@ -31,9 +31,7 @@ function buildConversationMarkdown(conversation: Conversation): string {
   const sections = conversation.messages.map((message) => {
     const roleLabel = message.role === "user" ? "You" : "Assistant";
     const formattedTimestamp =
-      typeof message.timestamp === "number"
-        ? new Date(message.timestamp).toLocaleString()
-        : message.timestamp;
+      typeof message.timestamp === "number" ? new Date(message.timestamp).toLocaleString() : message.timestamp;
     const meta = formattedTimestamp ? ` (${formattedTimestamp})` : "";
     const reasoningBlock = message.reasoning?.trim()
       ? `<details>\n<summary>Thought process</summary>\n\n${message.reasoning.trim()}\n\n</details>\n\n`
@@ -56,9 +54,7 @@ export function ChatHeader() {
   const activeConversation = useSelector((state: RootState) => {
     const conversations: Conversation[] | undefined = state.chat?.conversations;
     if (!conversations || conversations.length === 0) return undefined;
-    return (
-      conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0]
-    );
+    return conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0];
   });
 
   const dispatch = useDispatch();
@@ -115,13 +111,13 @@ export function ChatHeader() {
       downloadConversationFile(
         buildConversationMarkdown(activeConversation),
         `${baseName}.md`,
-        "text/markdown;charset=utf-8"
+        "text/markdown;charset=utf-8",
       );
     } else {
       downloadConversationFile(
         JSON.stringify(activeConversation, null, 2),
         `${baseName}.json`,
-        "application/json;charset=utf-8"
+        "application/json;charset=utf-8",
       );
     }
     setIsExportMenuOpen(false);
@@ -160,7 +156,7 @@ export function ChatHeader() {
               </SelectContent>
             </Select>
 
-            <Button
+            {/* <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -170,7 +166,7 @@ export function ChatHeader() {
               className="h-9 w-9 shrink-0 rounded-lg transition-transform hover:bg-accent active:scale-[0.98]"
             >
               <PlusCircle className="h-4 w-4" strokeWidth={1.75} />
-            </Button>
+            </Button> */}
           </div>
         </div>
 

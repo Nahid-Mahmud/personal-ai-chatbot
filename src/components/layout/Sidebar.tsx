@@ -83,11 +83,25 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         </Link>
 
         <nav className="space-y-1" onClick={onNavigate}>
-          <NavItem
-            icon={<MessageSquare className="h-4 w-4" strokeWidth={1.75} />}
-            label="Chat"
-            url="/chat"
-          />
+          <div className="relative">
+            <NavItem
+              icon={<MessageSquare className="h-4 w-4" strokeWidth={1.75} />}
+              label="Chat"
+              url="/chat"
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNewChat();
+              }}
+              aria-label="New Chat"
+              title="New Chat"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:scale-[0.96]"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
           <NavItem
             icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />}
             label="Contexts"
@@ -184,7 +198,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         </div>
       </div>
 
-      <div className="border-t border-border p-4">
+      {/* <div className="border-t border-border p-4">
         <button
           type="button"
           onClick={handleNewChat}
@@ -193,7 +207,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           <span>New Chat</span>
         </button>
-      </div>
+      </div> */}
     </div>
   );
 }
