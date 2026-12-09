@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Conversation, ImageAttachment, Message, PdfAttachment } from "@/types/chat";
+import type { RootState } from "@/redux/store";
 
 export interface ChatState {
   conversations: Conversation[];
@@ -7,22 +8,14 @@ export interface ChatState {
 }
 
 const DEFAULT_CONVERSATION_TITLE = "New Chat";
+const EMPTY_CONVERSATIONS: Conversation[] = [];
 
 function createDefaultGreetingMessage(): Message {
   return {
     id: "1",
-    role: "system",
+    role: "assistant",
     content: "Hello! How can I assist you today?",
-    // add time with date bd time gmt +6
-    timestamp: new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    }),
+    timestamp: Date.now(),
   };
 }
 
@@ -190,4 +183,20 @@ export const {
   finalizeMessageReasoning,
   truncateMessagesFrom,
 } = chatSlice.actions;
+
+export const selectConversations = (state: RootState): Conversation[] =>
+  state.chat?.conversations ?? EMPTY_CONVERSATIONS;
+
+export const selectActiveConversationId = (state: RootState): string | undefined =>
+  state.chat?.activeConversationId;
+
+export const selectActiveConversation =
+  (conversationId?: string) =>
+  (state: RootState): Conversation | undefined => {
+    const list = state.chat?.conversations;
+    if (!list || list.length === 0) return undefined;
+    const targetId = conversationId ?? state.chat?.activeConversationId;
+    return list.find((c) => c.id === targetId) ?? list[0];
+  };
+
 export default chatSlice.reducer;

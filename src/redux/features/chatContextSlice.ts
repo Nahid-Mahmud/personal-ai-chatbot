@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import type { RootState } from "@/redux/store";
 
 interface ChatContextState {
   id: string;
@@ -66,4 +67,9 @@ const chatContextSlice = createSlice({
 });
 
 export const { addContext, removeContext, selectContext, editContext } = chatContextSlice.actions;
+
+export const selectContexts = (state: RootState): ChatContextState[] => state.context?.contexts ?? [];
+export const selectSelectedContext = (state: RootState): string | null =>
+  state.context?.selectedContext ?? null;
+
 export default chatContextSlice.reducer;

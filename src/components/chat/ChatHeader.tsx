@@ -30,7 +30,11 @@ function downloadConversationFile(content: string, filename: string, mimeType: s
 function buildConversationMarkdown(conversation: Conversation): string {
   const sections = conversation.messages.map((message) => {
     const roleLabel = message.role === "user" ? "You" : "Assistant";
-    const meta = message.timestamp ? ` (${message.timestamp})` : "";
+    const formattedTimestamp =
+      typeof message.timestamp === "number"
+        ? new Date(message.timestamp).toLocaleString()
+        : message.timestamp;
+    const meta = formattedTimestamp ? ` (${formattedTimestamp})` : "";
     const reasoningBlock = message.reasoning?.trim()
       ? `<details>\n<summary>Thought process</summary>\n\n${message.reasoning.trim()}\n\n</details>\n\n`
       : "";

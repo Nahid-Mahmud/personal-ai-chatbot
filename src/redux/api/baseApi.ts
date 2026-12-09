@@ -9,7 +9,7 @@ const baseQueryWithAuth: ReturnType<typeof fetchBaseQuery> = async (args, api, e
   const rawBaseQuery = fetchBaseQuery({
     baseUrl,
     prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth?.token;
+      const token = (getState() as RootState & { auth?: { token?: string } }).auth?.token;
       if (token) {
         headers.set("Authorization", `${token}`);
       }

@@ -237,10 +237,10 @@ function ReasoningAccordion({ block }: { block: ReasoningBlock }) {
   );
 }
 
-function formatMessageTime(timestamp?: string): string {
-  if (!timestamp) return "";
+function formatMessageTime(timestamp?: number | string): string {
+  if (timestamp === undefined || timestamp === null || timestamp === "") return "";
   const parsed = new Date(timestamp);
-  if (Number.isNaN(parsed.getTime())) return timestamp;
+  if (Number.isNaN(parsed.getTime())) return String(timestamp);
   return parsed.toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",

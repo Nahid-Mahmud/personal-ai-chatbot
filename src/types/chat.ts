@@ -42,9 +42,9 @@ export type StreamChunk =
 
 export interface Message {
   id: string;
-  role: "user" | "system";
+  role: "user" | "assistant";
   content: string;
-  timestamp: string;
+  timestamp: number;
   isError?: boolean;
   images?: ImageAttachment[];
   pdfs?: PdfAttachment[];

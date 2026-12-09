@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { configureStore } from "@reduxjs/toolkit";
+import { configureStore, ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import {
   createMigrate,
   FLUSH,
@@ -76,11 +76,41 @@ const migrations: MigrationManifest = {
       },
     } as PersistedState;
   },
+  3: (state: PersistedState): PersistedState => {
+    if (!state) return state;
+    const legacyState = state as PersistedState & {
+      chat?: {
+        conversations?: Array<
+          Omit<Conversation, "messages"> & {
+            messages?: Array<Omit<Message, "role"> & { role: string }>;
+          }
+        >;
+      };
+    };
+    const conversations = legacyState.chat?.conversations;
+    if (!Array.isArray(conversations)) return state;
+
+    return {
+      ...legacyState,
+      chat: {
+        ...legacyState.chat,
+        conversations: conversations.map((conv) => ({
+          ...conv,
+          messages: Array.isArray(conv.messages)
+            ? conv.messages.map((msg) => ({
+                ...msg,
+                role: msg.role === "system" ? "assistant" : msg.role,
+              }))
+            : [],
+        })),
+      },
+    } as PersistedState;
+  },
 };
 
 const persistConfig = {
   key: "root",
-  version: 2,
+  version: 3,
   storage: typeof window !== "undefined" && window.localStorage ? storage : noopStorage,
   whitelist: ["model", "context", "chat", "localAi"],
   migrate: createMigrate(migrations, { debug: false }),
@@ -98,7 +128,7 @@ export const store: any = configureStore({
     }).concat(baseApi.middleware),
 });
 
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
+export type RootState = ReturnType<typeof rootReducer>;
+export type AppDispatch = ThunkDispatch<RootState, unknown, UnknownAction>;
 
 export const persistor = persistStore(store);
