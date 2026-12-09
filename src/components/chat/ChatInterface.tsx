@@ -13,7 +13,6 @@ export function ChatInterface({ conversationId }: { conversationId?: string } = 
       <ChatMessages
         messages={messages}
         isTyping={isTyping}
-        onSelectPrompt={sendMessage}
         onRegenerate={regenerate}
         onEditAndResend={editAndResend}
       />

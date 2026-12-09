@@ -10,15 +10,6 @@ export interface ChatState {
 const DEFAULT_CONVERSATION_TITLE = "New Chat";
 const EMPTY_CONVERSATIONS: Conversation[] = [];
 
-function createDefaultGreetingMessage(): Message {
-  return {
-    id: "1",
-    role: "assistant",
-    content: "Hello! How can I assist you today?",
-    timestamp: Date.now(),
-  };
-}
-
 export function deriveTitleFromMessage(
   content: string,
   images?: ImageAttachment[],
@@ -44,7 +35,7 @@ export function createEmptyConversation(id?: string, timestamp?: number): Conver
   return {
     id: id ?? now.toString(),
     title: DEFAULT_CONVERSATION_TITLE,
-    messages: [createDefaultGreetingMessage()],
+    messages: [],
     createdAt: now,
     updatedAt: now,
   };

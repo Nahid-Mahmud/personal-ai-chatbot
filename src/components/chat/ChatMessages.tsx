@@ -1,22 +1,22 @@
 "use client";
 
 import { Message } from "@/types/chat";
-import { ArrowUpRight } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatMessageItem } from "./ChatMessageItem";
 
 interface ChatMessagesProps {
   messages: Message[];
   isTyping: boolean;
-  onSelectPrompt?: (prompt: string) => void;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
 }
 
-const STARTER_PROMPTS = [
-  "Review this React hook for stale closures and unnecessary re-renders.",
-  "Draft a concise JSON error contract for a REST API endpoint.",
-  "Compare tradeoffs between local Ollama weights and hosted OpenRouter models.",
+const GREETING_MESSAGES = [
+  "What’s on the agenda today?",
+  "What are we working on today?",
+  "How can I help you today?",
+  "Ready when you are. What’s next?",
+  "What would you like to explore today?",
 ];
 
 const BOTTOM_PIN_THRESHOLD_PX = 80;
@@ -24,13 +24,19 @@ const BOTTOM_PIN_THRESHOLD_PX = 80;
 export function ChatMessages({
   messages,
   isTyping,
-  onSelectPrompt,
   onRegenerate,
   onEditAndResend,
 }: ChatMessagesProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isPinnedToBottomRef = useRef(true);
   const prevMessageCountRef = useRef(messages.length);
+  const [greeting, setGreeting] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      setGreeting(GREETING_MESSAGES[Math.floor(Math.random() * GREETING_MESSAGES.length)]);
+    }
+  }, [messages.length]);
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -69,7 +75,13 @@ export function ChatMessages({
       onScroll={handleScroll}
       className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6"
     >
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div
+        className={
+          messages.length === 0
+            ? "mx-auto flex min-h-full max-w-3xl items-center justify-center"
+            : "mx-auto max-w-3xl space-y-6"
+        }
+      >
         {messages.map((message, index) => (
           <ChatMessageItem
             key={message.id}
@@ -81,26 +93,10 @@ export function ChatMessages({
           />
         ))}
 
-        {messages.length <= 1 && !isTyping && onSelectPrompt && (
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
-            <p className="text-xs font-medium text-muted-foreground">Starter prompts</p>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {STARTER_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => onSelectPrompt(prompt)}
-                  className="group flex cursor-pointer flex-col justify-between gap-2 rounded-lg border border-border bg-background p-3 text-left text-xs leading-relaxed text-foreground transition-colors hover:border-accent-brand/60 hover:bg-accent/50 active:scale-[0.99]"
-                >
-                  <span>{prompt}</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground group-hover:text-accent-brand">
-                    Send
-                    <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+        {messages.length === 0 && !isTyping && greeting && (
+          <p className="text-center text-2xl font-normal tracking-tight text-foreground">
+            {greeting}
+          </p>
         )}
 
         {isTyping && messages[messages.length - 1]?.role === "user" && (

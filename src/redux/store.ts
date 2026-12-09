@@ -15,7 +15,7 @@ import {
 } from "redux-persist";
 import { baseApi } from "./api/baseApi";
 import rootReducer from "./features/rootReducer";
-import { createEmptyConversation, deriveTitleFromMessage } from "./features/chatSlice";
+import { deriveTitleFromMessage } from "./features/chatSlice";
 import { Conversation, Message } from "@/types/chat";
 import persistReducer from "redux-persist/es/persistReducer";
 import storage from "redux-persist/lib/storage";
@@ -43,8 +43,7 @@ const migrations: MigrationManifest = {
       const firstUserMsg = chat.messages.find((m) => m.role === "user");
       const title = firstUserMsg ? deriveTitleFromMessage(firstUserMsg.content) : "New Chat";
       const now = Date.now();
-      const messages =
-        chat.messages.length > 0 ? chat.messages : createEmptyConversation("migrated-chat", now).messages;
+      const messages = chat.messages;
       return {
         ...legacyState,
         chat: {
@@ -106,11 +105,40 @@ const migrations: MigrationManifest = {
       },
     } as PersistedState;
   },
+  4: (state: PersistedState): PersistedState => {
+    if (!state) return state;
+    const legacyState = state as PersistedState & {
+      chat?: {
+        conversations?: Conversation[];
+      };
+    };
+    const conversations = legacyState.chat?.conversations;
+    if (!Array.isArray(conversations)) return state;
+
+    return {
+      ...legacyState,
+      chat: {
+        ...legacyState.chat,
+        conversations: conversations.map((conv) => {
+          if (
+            Array.isArray(conv.messages) &&
+            conv.messages.length === 1 &&
+            conv.messages[0]?.id === "1" &&
+            conv.messages[0]?.role === "assistant" &&
+            conv.messages[0]?.content === "Hello! How can I assist you today?"
+          ) {
+            return { ...conv, messages: [] };
+          }
+          return conv;
+        }),
+      },
+    } as PersistedState;
+  },
 };
 
 const persistConfig = {
   key: "root",
-  version: 3,
+  version: 4,
   storage: typeof window !== "undefined" && window.localStorage ? storage : noopStorage,
   whitelist: ["model", "context", "chat", "localAi"],
   migrate: createMigrate(migrations, { debug: false }),
