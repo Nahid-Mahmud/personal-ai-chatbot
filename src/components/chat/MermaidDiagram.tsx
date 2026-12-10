@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { sanitizeMermaidContent } from "@/lib/sanitizeMermaid";
 import { Check, Code2, Copy, Download, Eye, Maximize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useTheme } from "next-themes";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
@@ -107,14 +108,34 @@ export function MermaidDiagram({ content }: MermaidDiagramProps) {
             theme: resolvedTheme === "dark" ? "dark" : "default",
           });
 
-          const { svg: renderedSvg } = await mermaid.render(renderId, content);
+          let renderedSvg = "";
+          try {
+            const result = await mermaid.render(renderId, content);
+            renderedSvg = result.svg;
+          } catch (primaryErr) {
+            document.getElementById(`d${renderId}`)?.remove();
+
+            const sanitized = sanitizeMermaidContent(content);
+            if (sanitized === content) {
+              throw primaryErr;
+            }
+
+            const retryId = `${renderId}-sanitized`;
+            try {
+              const retryResult = await mermaid.render(retryId, sanitized);
+              renderedSvg = retryResult.svg;
+            } catch (retryErr) {
+              document.getElementById(`d${retryId}`)?.remove();
+              throw retryErr;
+            }
+          }
+
           if (cancelled) return;
 
           setSvg(renderedSvg);
           setError(null);
         } catch (err) {
-          const orphanErrorNode = document.getElementById(`d${renderId}`);
-          orphanErrorNode?.remove();
+          document.getElementById(`d${renderId}`)?.remove();
 
           if (cancelled) return;
 
@@ -325,8 +346,11 @@ export function MermaidDiagram({ content }: MermaidDiagramProps) {
       {showCode ? (
         <div>
           {error && (
-            <div className="border-b border-border bg-destructive/10 px-3.5 py-2 text-xs text-destructive">
-              Unable to render Mermaid diagram — showing source.
+            <div
+              title={error}
+              className="truncate border-b border-border bg-destructive/10 px-3.5 py-2 text-xs text-destructive"
+            >
+              Unable to render Mermaid diagram — {error.split("\n")[0]}
             </div>
           )}
           <pre className="overflow-x-auto bg-zinc-950 p-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
