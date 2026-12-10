@@ -7,18 +7,14 @@ import { cn } from "@/lib/utils";
 import { toggleReasoning } from "@/redux/features/chatModelSlice";
 import { RootState } from "@/redux/store";
 import { PendingImageAttachment, PendingPdfAttachment } from "@/types/chat";
-import { ArrowUp, Brain, FileText, Loader2, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Brain, FileText, Loader2, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { ImageLightboxModal, LightboxImageItem } from "./ImageLightboxModal";
 
 interface ChatInputProps {
-  onSendMessage: (
-    content: string,
-    images?: PendingImageAttachment[],
-    pdfs?: PendingPdfAttachment[]
-  ) => void;
+  onSendMessage: (content: string, images?: PendingImageAttachment[], pdfs?: PendingPdfAttachment[]) => void;
   onStopGenerating?: () => void;
   isTyping: boolean;
 }
@@ -30,6 +26,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
   const [isProcessingAttachments, setIsProcessingAttachments] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dispatch = useDispatch();
   const reasoningEnabled = useSelector((state: RootState) => state.model?.reasoningEnabled ?? false);
@@ -75,10 +72,8 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
       toast.error(`You can attach at most ${MAX_PDFS_PER_MESSAGE} PDF per message.`);
     }
 
-    const imagesToProcess =
-      availableImageSlots > 0 ? incomingImages.slice(0, availableImageSlots) : [];
-    const pdfsToProcess =
-      availablePdfSlots > 0 ? incomingPdfs.slice(0, availablePdfSlots) : [];
+    const imagesToProcess = availableImageSlots > 0 ? incomingImages.slice(0, availableImageSlots) : [];
+    const pdfsToProcess = availablePdfSlots > 0 ? incomingPdfs.slice(0, availablePdfSlots) : [];
 
     if (imagesToProcess.length === 0 && pdfsToProcess.length === 0) return;
 
@@ -94,8 +89,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         if (result.status === "fulfilled") {
           acceptedImages.push(result.value);
         } else {
-          const reason =
-            result.reason instanceof Error ? result.reason.message : "Could not process image.";
+          const reason = result.reason instanceof Error ? result.reason.message : "Could not process image.";
           toast.error(reason);
         }
       }
@@ -105,8 +99,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         if (result.status === "fulfilled") {
           acceptedPdfs.push(result.value);
         } else {
-          const reason =
-            result.reason instanceof Error ? result.reason.message : "Could not process PDF.";
+          const reason = result.reason instanceof Error ? result.reason.message : "Could not process PDF.";
           toast.error(reason);
         }
       }
@@ -258,8 +251,9 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
     if (!textarea) return;
 
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`;
-  }, [message]);
+    const maxHeight = isExpanded ? 200 : 144;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+  }, [message, isExpanded]);
 
   useEffect(() => {
     textareaRef.current?.focus({ preventScroll: true });
@@ -275,7 +269,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         width: img.width,
         height: img.height,
       })),
-    [pendingImages]
+    [pendingImages],
   );
 
   const canSend =
@@ -296,10 +290,8 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            "rounded-xl border bg-card p-2 shadow-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40",
-            isDragging
-              ? "border-dashed border-accent-brand bg-accent/30 ring-2 ring-accent-brand/30"
-              : "border-border"
+            "rounded-2xl border bg-card px-3.5 pt-3 pb-2.5 shadow-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40",
+            isDragging ? "border-dashed border-accent-brand bg-accent/30 ring-2 ring-accent-brand/30" : "border-border",
           )}
         >
           {(pendingImages.length > 0 || pendingPdfs.length > 0) && (
@@ -314,9 +306,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{pdf.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      PDF • {formatImageBytes(pdf.size)}
-                    </p>
+                    <p className="text-[11px] text-muted-foreground">PDF • {formatImageBytes(pdf.size)}</p>
                   </div>
                   <button
                     type="button"
@@ -338,11 +328,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
                     className="h-full w-full cursor-pointer overflow-hidden rounded-lg border border-border bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img.previewUrl}
-                      alt={img.name}
-                      className="h-full w-full object-cover"
-                    />
+                    <img src={img.previewUrl} alt={img.name} className="h-full w-full object-cover" />
                   </button>
                   <button
                     type="button"
@@ -363,56 +349,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
             </div>
           )}
 
-          <div className="flex items-end gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf"
-              multiple
-              onChange={handleFileInputChange}
-              className="hidden"
-              tabIndex={-1}
-            />
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isAttachDisabled}
-              aria-label="Attach images or PDF"
-              title="Attach images (up to 4) or PDF (max 1, 2 MB)"
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isProcessingAttachments ? (
-                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-              ) : (
-                <Paperclip className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => dispatch(toggleReasoning())}
-              disabled={!mounted || isTyping}
-              aria-pressed={isReasoningEnabled}
-              aria-label={
-                isReasoningEnabled ? "Disable reasoning" : "Enable reasoning"
-              }
-              title={
-                isReasoningEnabled
-                  ? "Reasoning enabled — click to disable"
-                  : "Reasoning disabled — click to enable"
-              }
-              className={cn(
-                "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
-                isReasoningEnabled
-                  ? "border-accent-brand/40 bg-accent-brand/10 text-accent-brand hover:bg-accent-brand/15 dark:bg-accent-brand/15 dark:hover:bg-accent-brand/20"
-                  : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-              )}
-            >
-              <Brain className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">Reasoning</span>
-            </button>
-
+          <div className="relative">
             <Textarea
               ref={textareaRef}
               value={message}
@@ -420,36 +357,104 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={
-                isDragging
-                  ? "Drop images or PDF here..."
-                  : "Ask a question, paste code, or drop images/PDF..."
+                isDragging ? "Drop images or PDF here..." : "Ask a question, paste code, or drop images/PDF..."
               }
               aria-label="Message prompt"
               rows={1}
-              className="min-h-9 max-h-[200px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className={cn(
+                "min-h-10 w-full resize-none border-0 bg-transparent px-1 py-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent",
+                isExpanded ? "max-h-[200px]" : "max-h-[144px]",
+                (isExpanded || message.trim().length > 0) && "pr-12",
+              )}
               disabled={isTyping}
             />
-
-            {isTyping && onStopGenerating ? (
+            {(isExpanded || message.trim().length > 0) && (
               <button
                 type="button"
-                onClick={onStopGenerating}
-                aria-label="Stop generating"
-                title="Stop generating"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-destructive text-white transition-transform hover:opacity-90 active:scale-[0.98]"
+                onClick={() => setIsExpanded((prev) => !prev)}
+                aria-label={isExpanded ? "Collapse input" : "Expand input"}
+                title={isExpanded ? "Collapse input" : "Expand input"}
+                className="absolute right-5 top-0.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground"
               >
-                <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2} />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!canSend}
-                aria-label="Send message"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent-brand text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ArrowUp className="h-4 w-4" strokeWidth={2} />
+                {isExpanded ? (
+                  <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
               </button>
             )}
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf"
+                multiple
+                onChange={handleFileInputChange}
+                className="hidden"
+                tabIndex={-1}
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isAttachDisabled}
+                aria-label="Attach images or PDF"
+                title="Attach images (up to 4) or PDF (max 1, 2 MB)"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isProcessingAttachments ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                ) : (
+                  <Plus className="h-5 w-5" strokeWidth={1.75} />
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => dispatch(toggleReasoning())}
+                disabled={!mounted || isTyping}
+                aria-pressed={isReasoningEnabled}
+                aria-label={isReasoningEnabled ? "Disable reasoning" : "Enable reasoning"}
+                title={
+                  isReasoningEnabled ? "Reasoning enabled — click to disable" : "Reasoning disabled — click to enable"
+                }
+                className={cn(
+                  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
+                  isReasoningEnabled
+                    ? "border-accent-brand/40 bg-accent-brand/10 text-accent-brand hover:bg-accent-brand/15 dark:bg-accent-brand/15 dark:hover:bg-accent-brand/20"
+                    : "border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                <Brain className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden sm:inline">Reasoning</span>
+              </button>
+
+              {isTyping && onStopGenerating ? (
+                <button
+                  type="button"
+                  onClick={onStopGenerating}
+                  aria-label="Stop generating"
+                  title="Stop generating"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-destructive text-white transition-transform hover:opacity-90 active:scale-[0.98]"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2} />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!canSend}
+                  aria-label="Send message"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={2} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">

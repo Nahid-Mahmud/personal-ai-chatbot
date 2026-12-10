@@ -71,8 +71,8 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   };
 
   return (
-    <div className="flex h-full w-full flex-col bg-card text-card-foreground">
-      <div className="flex flex-1 flex-col overflow-y-auto p-4">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-card text-card-foreground">
+      <div className="shrink-0 px-4 pt-4">
         <Link
           href="/"
           onClick={onNavigate}
@@ -108,8 +108,10 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
             url="/contexts"
           />
         </nav>
+      </div>
 
-        <div className="mt-6 flex flex-col">
+      <div className="mt-6 flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-4">
           <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">History</p>
           {mounted && conversations.some((conv) => conv.messages.some((m) => m.role === "user")) && (
             <div className="relative mb-2">
@@ -137,6 +139,9 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
               )}
             </div>
           )}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           {mounted && historyConversations.length > 0 ? (
             <div className="space-y-1">
               {historyConversations.map((conv) => {
