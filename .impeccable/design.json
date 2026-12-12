@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T07:38:00Z",
+  "title": "Design System: AIO Chat",
+  "extensions": {
+    "colorMeta": {
+      "signal-emerald": {
+        "role": "primary",
+        "displayName": "Signal Emerald",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "oklch(0.22 0.06 162)",
+          "oklch(0.30 0.08 162)",
+          "oklch(0.39 0.10 162)",
+          "oklch(0.49 0.12 162)",
+          "oklch(0.60 0.14 162)",
+          "oklch(0.70 0.14 162)",
+          "oklch(0.83 0.09 162)",
+          "oklch(0.94 0.04 162)"
+        ]
+      },
+      "signal-emerald-dark": {
+        "role": "primary",
+        "displayName": "Phosphor Signal Emerald (Dark)",
+        "canonical": "#00d084",
+        "tonalRamp": [
+          "oklch(0.22 0.06 162)",
+          "oklch(0.32 0.09 162)",
+          "oklch(0.42 0.11 162)",
+          "oklch(0.53 0.13 162)",
+          "oklch(0.65 0.15 162)",
+          "oklch(0.74 0.14 162)",
+          "oklch(0.85 0.09 162)",
+          "oklch(0.95 0.03 162)"
+        ]
+      },
+      "obsidian-ink": {
+        "role": "primary",
+        "displayName": "Obsidian Ink",
+        "canonical": "oklch(0.18 0.006 260)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 260)",
+          "oklch(0.24 0.006 260)",
+          "oklch(0.34 0.006 260)",
+          "oklch(0.46 0.006 260)",
+          "oklch(0.58 0.006 260)",
+          "oklch(0.72 0.005 260)",
+          "oklch(0.86 0.004 260)",
+          "oklch(0.96 0.002 260)"
+        ]
+      },
+      "cool-paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(0.985 0.002 247)",
+        "tonalRamp": [
+          "oklch(0.16 0.005 247)",
+          "oklch(0.26 0.005 247)",
+          "oklch(0.38 0.005 247)",
+          "oklch(0.52 0.004 247)",
+          "oklch(0.66 0.004 247)",
+          "oklch(0.79 0.003 247)",
+          "oklch(0.91 0.002 247)",
+          "oklch(0.985 0.002 247)"
+        ]
+      },
+      "obsidian-slate": {
+        "role": "neutral",
+        "displayName": "Obsidian Slate",
+        "canonical": "oklch(0.145 0.005 260)",
+        "tonalRamp": [
+          "oklch(0.145 0.005 260)",
+          "oklch(0.22 0.005 260)",
+          "oklch(0.32 0.005 260)",
+          "oklch(0.45 0.005 260)",
+          "oklch(0.58 0.005 260)",
+          "oklch(0.72 0.004 260)",
+          "oklch(0.86 0.003 260)",
+          "oklch(0.96 0.002 260)"
+        ]
+      },
+      "surface-card": {
+        "role": "neutral",
+        "displayName": "Surface Card",
+        "canonical": "oklch(0.995 0.001 247)",
+        "tonalRamp": [
+          "oklch(0.185 0.006 260)",
+          "oklch(0.28 0.005 247)",
+          "oklch(0.40 0.004 247)",
+          "oklch(0.54 0.004 247)",
+          "oklch(0.68 0.003 247)",
+          "oklch(0.82 0.002 247)",
+          "oklch(0.93 0.002 247)",
+          "oklch(0.995 0.001 247)"
+        ]
+      },
+      "destructive-crimson": {
+        "role": "semantic",
+        "displayName": "Destructive Crimson",
+        "canonical": "oklch(0.55 0.22 27.3)",
+        "tonalRamp": [
+          "oklch(0.24 0.11 27.3)",
+          "oklch(0.33 0.15 27.3)",
+          "oklch(0.44 0.19 27.3)",
+          "oklch(0.55 0.22 27.3)",
+          "oklch(0.65 0.20 27.3)",
+          "oklch(0.75 0.15 27.3)",
+          "oklch(0.86 0.09 27.3)",
+          "oklch(0.95 0.03 27.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headlines only." },
+      "headline": { "displayName": "Headline", "purpose": "Section headers and modal titles." },
+      "title": { "displayName": "Title", "purpose": "Card titles and brand wordmark." },
+      "body": { "displayName": "Body", "purpose": "Conversational prose, descriptions, and hero lead copy." },
+      "label": { "displayName": "Label / Mono", "purpose": "Section eyebrows, model IDs, and status badges." }
+    },
+    "shadows": [
+      { "name": "control-xs", "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)", "purpose": "Faint tactile lift on buttons, inputs, and textareas." },
+      { "name": "surface-sm", "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)", "purpose": "Subtle elevation for base Card and WorkspacePreview containers." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Hero entrance and scroll reveal curves (0.45s–0.5s)." },
+      { "name": "micro-press", "value": "scale(0.98)", "purpose": "Tactile active feedback on primary buttons and tabs." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "container-max", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Brand CTA Button",
+      "kind": "button",
+      "refersTo": "button-brand",
+      "description": "Primary Signal Emerald entry action for launching the workspace.",
+      "html": "<button class=\"ds-btn-brand\">Open Workspace</button>",
+      "css": ".ds-btn-brand { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: var(--accent-brand, #047857); color: var(--accent-brand-foreground, #fafafa); font-family: var(--font-sans, Geist, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.15s ease, transform 0.15s ease; } .ds-btn-brand:hover { opacity: 0.9; } .ds-btn-brand:active { transform: scale(0.98); } .ds-btn-brand:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #047857) 50%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Primary Ink Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Standard shadcn primary button for workspace and modal actions.",
+      "html": "<button class=\"ds-btn-primary\">Save Context</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 8px 16px; border-radius: 6px; border: none; background: var(--primary, oklch(0.18 0.006 260)); color: var(--primary-foreground, oklch(0.985 0.002 247)); font-family: var(--font-sans, Geist, sans-serif); font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); cursor: pointer; transition: opacity 0.15s ease, box-shadow 0.15s ease; } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #047857) 50%, transparent); outline-offset: 1px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary hairline-bordered action button.",
+      "html": "<button class=\"ds-btn-outline\">Manage Contexts</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--border, oklch(0.90 0.004 260)); background: var(--card, oklch(0.995 0.001 247)); color: var(--foreground, oklch(0.16 0.006 260)); font-family: var(--font-sans, Geist, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease, transform 0.15s ease; } .ds-btn-outline:hover { background: var(--accent, oklch(0.945 0.004 247)); } .ds-btn-outline:active { transform: scale(0.98); } .ds-btn-outline:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #047857) 50%, transparent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-active",
+      "description": "Geist Mono status pills for Built-in and Active context states.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge-secondary\">Built-in</span><span class=\"ds-badge-active\">Active</span></div>",
+      "css": ".ds-badge-row { display: inline-flex; align-items: center; gap: 6px; } .ds-badge-secondary, .ds-badge-active { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 500; line-height: 1.4; } .ds-badge-secondary { background: var(--secondary, oklch(0.955 0.003 247)); color: var(--secondary-foreground, oklch(0.18 0.006 260)); } .ds-badge-active { background: color-mix(in oklab, var(--accent-brand, #047857) 15%, transparent); color: var(--accent-brand, #047857); }"
+    },
+    {
+      "name": "Context Card",
+      "kind": "card",
+      "refersTo": "card-context",
+      "description": "Flat hairline-bordered card with footer action divider.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span class=\"ds-card-title\">Code Review</span><span class=\"ds-card-pill\">Active</span></div><p class=\"ds-card-body\">Focused React & TypeScript reviewer with diff-first explanations.</p><div class=\"ds-card-foot\"><button class=\"ds-card-btn\">Use in Chat <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 17L17 7\"/><path d=\"M7 7h10v10\"/></svg></button></div></div>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 16px; max-width: 340px; padding: 20px 0 0; border-radius: 12px; border: 1px solid var(--border, oklch(0.90 0.004 260)); background: var(--card, oklch(0.995 0.001 247)); color: var(--card-foreground, oklch(0.16 0.006 260)); transition: border-color 0.15s ease; } .ds-card:hover { border-color: color-mix(in oklab, var(--foreground, #111) 20%, transparent); } .ds-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; } .ds-card-title { font-size: 16px; font-weight: 500; } .ds-card-pill { padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 500; background: color-mix(in oklab, var(--accent-brand, #047857) 15%, transparent); color: var(--accent-brand, #047857); } .ds-card-body { margin: 0; padding: 0 24px; font-size: 14px; line-height: 1.625; color: var(--muted-foreground, oklch(0.45 0.008 260)); } .ds-card-foot { padding: 12px 24px 20px; border-top: 1px solid var(--border, oklch(0.90 0.004 260)); } .ds-card-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: var(--secondary, oklch(0.955 0.003 247)); color: var(--secondary-foreground, oklch(0.18 0.006 260)); font-size: 12px; font-weight: 500; cursor: pointer; transition: transform 0.15s ease; } .ds-card-btn:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Text Input Field",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Compact 36px input with Signal Emerald focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search conversations...\" />",
+      "css": ".ds-input { width: 100%; max-width: 280px; height: 36px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--input, oklch(0.89 0.004 260)); background: transparent; color: var(--foreground, oklch(0.16 0.006 260)); font-family: var(--font-sans, Geist, sans-serif); font-size: 14px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.45 0.008 260)); } .ds-input:focus-visible { border-color: var(--ring, #047857); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #047857) 50%, transparent); }"
+    },
+    {
+      "name": "Workspace Preset Tabs",
+      "kind": "custom",
+      "refersTo": "preset-tab-active",
+      "description": "Interactive preset tab strip from WorkspacePreview.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">Code &amp; Diff</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Reasoning &amp; Mermaid</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">HTML &amp; Attachments</button></div>",
+      "css": ".ds-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; } .ds-tab { padding: 6px 12px; border-radius: 8px; border: none; font-family: var(--font-sans, Geist, sans-serif); font-size: 12px; font-weight: 500; cursor: pointer; background: var(--muted, oklch(0.955 0.003 247)); color: var(--muted-foreground, oklch(0.45 0.008 260)); transition: color 0.15s ease, background-color 0.15s ease; } .ds-tab:hover { color: var(--foreground, oklch(0.16 0.006 260)); } .ds-tab-active { background: var(--accent-brand, #047857); color: var(--accent-brand-foreground, #fafafa); } .ds-tab-active:hover { color: var(--accent-brand-foreground, #fafafa); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Oscilloscope & Logic-Analyzer Bench",
+    "overview": "AIO Chat is designed with calm, technical, and unhurried precision. Every surface behaves like a well-organized drafting table: cool paper neutrals in light mode and obsidian slate in dark mode keep the reading plane quiet so multi-model conversations, code diffs, Mermaid diagrams, and reasoning traces remain the unmistakable focal point.\n\nInstead of decorative chrome, the interface relies on crisp hairline borders (`1px`), subtle tonal stepping between background, sidebar, and card planes, and `Geist Mono` metadata tags for technical legibility. Signal Emerald is reserved strictly for primary calls-to-action, active selections, and focus rings—never diluted across decorative backgrounds. The system explicitly rejects neon AI gradients, glowing glassmorphism, and decorative clutter.",
+    "keyCharacteristics": [
+      "Tonal & Hairline-First: Surfaces separate through subtle lightness shifts and 1px borders rather than heavy drop shadows.",
+      "Technical Typography: Geist carries crisp UI and prose legibility while Geist Mono anchors eyebrows, model identifiers, and status badges.",
+      "Tactile & Restrained Controls: Interactive buttons and tabs pair clean borders with subtle 0.98 active-press feedback and exponential ease-out reveals.",
+      "Single Signal Accent: Signal Emerald marks active state, primary workspace entry, and keyboard focus without competing with rendered markdown or media."
+    ],
+    "rules": [
+      {
+        "name": "The Signal-Only Emerald Rule",
+        "body": "Signal Emerald (`--accent-brand`) is reserved for primary CTAs, active selections, and focus rings (`--ring`). Never use it as a large container fill or decorative background wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cool-Neutral Plane Rule",
+        "body": "All surface grays carry a subtle cool slate hue (`247`–`260` in OKLCH) so borders, cards, and sidebars feel unified rather than muddy.",
+        "section": "colors"
+      },
+      {
+        "name": "The Monospace Metadata Rule",
+        "body": "Technical identifiers—model names, attachment counts, timing badges, and section eyebrows—always render in `Geist Mono` at `11px`–`12px` to separate system metadata from prose.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-First Rule",
+        "body": "Separate adjacent panels and cards with `1px` `--border` strokes and tonal background steps before reaching for drop shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve Signal Emerald (`--accent-brand`) strictly for primary CTAs, active tabs/contexts, and focus rings (The Signal-Only Emerald Rule).",
+      "Do use `Geist Mono` at `11px`–`12px` for model names, eyebrows, and status badges (The Monospace Metadata Rule).",
+      "Do rely on `1px` `--border` lines and subtle OKLCH lightness steps before adding shadows (The Hairline-First Rule).",
+      "Do include `active:scale-[0.98]` on primary buttons and respect `prefers-reduced-motion` on all transitions and `MotionPrimitives`."
+    ],
+    "donts": [
+      "Don't introduce neon AI gradients, glowing glassmorphism, or multi-hue accent badges.",
+      "Don't apply heavy drop shadows (`shadow-lg`, `shadow-xl`) to cards or workspace containers.",
+      "Don't mix warm-yellow or uncalibrated grays into surfaces; keep neutral backgrounds in the cool slate `247`–`260` OKLCH hue range."
+    ]
+  }
+}

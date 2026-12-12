@@ -1,0 +1,248 @@
+{
+  "title": "Choose the visual world for AIO Chat",
+  "question": "The roll assigned Avionics MFD. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Avionics MFD (Electronic Flight Bag)",
+      "kicker": "THE ROLL",
+      "lineage": "Cockpit multi-function display & night-flight EFB telemetry",
+      "thesis": "A night-cockpit diagnostic frame where bezel softkeys switch live AI capabilities on the spot.",
+      "palette": [
+        "#0B0E14",
+        "#131922",
+        "#22C55E",
+        "#F59E0B",
+        "#E5E7EB"
+      ],
+      "materials": [
+        "anodized slate bezel",
+        "phosphor telemetry",
+        "1px instrument rules"
+      ],
+      "viewport": "Full-viewport MFD frame: left flight-plan thesis + launch softkeys, right bezel-tabbed live capability readout.",
+      "risk": "Can feel overly austere if softkey labels and spacing aren't calibrated for web reading.",
+      "raised": [
+        {
+          "from": "challenger-shader-portal",
+          "raise": "The entire first viewport operates as one unified cockpit instrument rather than a boxed card in whitespace."
+        },
+        {
+          "from": "challenger-hoarding",
+          "raise": "Bold typographic scale contrast between the hero headline and quiet telemetry readouts."
+        },
+        {
+          "from": "challenger-wax-pack",
+          "raise": "Surface proof up front with inspectable architecture spec tables behind a clean mode switch."
+        },
+        {
+          "from": "challenger-alphabet-storm",
+          "raise": "Live text-state transformation showing prompt context directly reshaping streamed output."
+        },
+        {
+          "from": "challenger-neon-circuit",
+          "raise": "Continuous signal-path clarity from Composer -> /api/chat -> Local Persistence."
+        }
+      ],
+      "comp": ".impeccable/mocks/decision/assigned.webp",
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "MFD top status bar & nav", "x": 0, "y": 0, "w": 12, "h": 1 },
+          { "label": "Mission thesis + softkey CTAs", "x": 0, "y": 1, "w": 5, "h": 6 },
+          { "label": "Live bezel-tabbed capability MFD", "x": 5, "y": 1, "w": 7, "h": 6, "accent": true },
+          { "label": "Telemetry strip (local-first / openrouter)", "x": 0, "y": 7, "w": 12, "h": 1 }
+        ]
+      }
+    },
+    {
+      "id": "model-pick",
+      "label": "Oscilloscope & Logic-Analyzer Bench",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Calibrated hardware test bench & logic analyzer",
+      "thesis": "An engineering bench that exposes SSE streaming, reasoning traces, and diffs as calibrated signals.",
+      "palette": [
+        "#111315",
+        "#1C2024",
+        "#00D084",
+        "#F3F4F6"
+      ],
+      "materials": [
+        "brushed dark aluminum",
+        "phosphor grid",
+        "tactile toggle switches"
+      ],
+      "viewport": "Calibrated trigger header above a split-pane signal scope showing live Code/Diff, Mermaid, and HTML output.",
+      "risk": "Familiar dark-instrument developer aesthetic; closest to what most technical AI tools default to.",
+      "comp": ".impeccable/mocks/decision/model-pick.webp",
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "Instrument header & trigger bar", "x": 0, "y": 0, "w": 12, "h": 1 },
+          { "label": "Headline & primary launch controls", "x": 0, "y": 1, "w": 5, "h": 7 },
+          { "label": "Logic analyzer trace & preview pane", "x": 5, "y": 1, "w": 7, "h": 7, "accent": true }
+        ]
+      }
+    },
+    {
+      "id": "challenger-step-row",
+      "label": "Step-Row Signal Sequencer",
+      "verdict": "competitive",
+      "lineage": "Early-80s rhythm machine step row",
+      "thesis": "A tactile 4-bank step row where armed keys trigger live capability proofs across the page.",
+      "palette": [
+        "#18181B",
+        "#DC2626",
+        "#F97316",
+        "#EAB308",
+        "#FAFAFA"
+      ],
+      "materials": [
+        "charcoal steel panel",
+        "silkscreen caps",
+        "lit LED step keys"
+      ],
+      "viewport": "Unbroken horizontal step-key row across the hero bottom, lighting up Code, Reasoning, Mermaid, and PDF modes.",
+      "case": "Holds audience appeal for hardware-minded devs; loses narrowly on clarity for dense code/diff inspection.",
+      "risk": "Can read as an audio toy if the step keys aren't strictly tied to AI pipeline stages.",
+      "comp": ".impeccable/mocks/decision/challenger-step-row.webp",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-drum-machine-step-row-hero.webp"
+    },
+    {
+      "id": "challenger-shader-portal",
+      "label": "WebGL Shader Portal",
+      "verdict": "declined",
+      "lineage": "Experiential studio GPU shader scene",
+      "thesis": "Full-bleed breathing shader field with thin floating uppercase navigation.",
+      "palette": [
+        "#090D16",
+        "#38BDF8",
+        "#F8FAFC"
+      ],
+      "materials": [
+        "fragment shader",
+        "film grain",
+        "hairline type"
+      ],
+      "viewport": "Oversized display word over animated shader mesh with corner links.",
+      "case": "Fuses poorly: developers distrust decorative shaders and thin type hides live product proof.",
+      "kept": "Full-viewport spatial commitment.",
+      "hero": "https://impeccable.style/worlds/cards/webgl-shader-portal-hero.webp"
+    },
+    {
+      "id": "challenger-hoarding",
+      "label": "Festival Hoarding Collage",
+      "verdict": "declined",
+      "lineage": "Screenprinted street-fair flyer hoarding",
+      "thesis": "Layered riso collage with per-letter color and a floating white finder card.",
+      "palette": [
+        "#F3EDE0",
+        "#111111",
+        "#FF6A00",
+        "#EE1F8A",
+        "#7B57F0"
+      ],
+      "materials": [
+        "riso grain",
+        "deckle paper",
+        "stickers"
+      ],
+      "viewport": "Full-bleed collage plane with stacked caps and floating action card.",
+      "case": "Fuses poorly: festival collage clashes with technical workbench trust and code legibility.",
+      "kept": "Unapologetic typographic scale contrast.",
+      "hero": "https://impeccable.style/worlds/cards/fly-posted-festival-hoarding-built-hero.webp"
+    },
+    {
+      "id": "challenger-wax-pack",
+      "label": "Wax Pack Stat Cards",
+      "verdict": "declined",
+      "lineage": "Collectible baseball card wax pack",
+      "thesis": "Team-bordered portrait cards that flip to reveal monospaced stat tables.",
+      "palette": [
+        "#FFFFFF",
+        "#1D4ED8",
+        "#DC2626",
+        "#D1D5DB"
+      ],
+      "materials": [
+        "cardstock",
+        "ruled stat ink"
+      ],
+      "viewport": "Stacked card deck flipping between feature preview and architecture specs.",
+      "case": "Fuses poorly: sports-card nostalgia feels off-tone for a local-first developer AI client.",
+      "kept": "Front-and-back flip-to-inspect-stats discipline.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-wax-pack-card-hero.webp"
+    },
+    {
+      "id": "challenger-alphabet-storm",
+      "label": "Alphabet Storm",
+      "verdict": "declined",
+      "lineage": "Kinetic typographic weather",
+      "thesis": "Monumental grotesk type condensing and transforming across an open white field.",
+      "palette": [
+        "#FFFFFF",
+        "#09090B",
+        "#94A3B8"
+      ],
+      "materials": [
+        "paper white",
+        "kinetic grotesk"
+      ],
+      "viewport": "Single monumental headline breaking into structured output.",
+      "case": "Fuses poorly: surreal word-weather obscures concrete capability proof.",
+      "kept": "Live text-state transformation.",
+      "hero": "https://impeccable.style/worlds/cards/dream-surreal-impossible-worlds-alphabet-storm-hero.webp"
+    },
+    {
+      "id": "challenger-neon-circuit",
+      "label": "Hand-Bent Neon Circuit",
+      "verdict": "declined",
+      "lineage": "Gas-discharge neon fabrication",
+      "thesis": "Continuous glass tube strokes glowing in a dark room with electrode terminals.",
+      "palette": [
+        "#07090E",
+        "#2563EB",
+        "#EF4444"
+      ],
+      "materials": [
+        "dark room",
+        "clear glass",
+        "cobalt plasma"
+      ],
+      "viewport": "Interactive SVG tube path tracing the AI request circuit.",
+      "case": "Fuses poorly: neon glass script reads as decorative signage rather than a dev tool.",
+      "kept": "Continuous signal-path clarity.",
+      "hero": "https://impeccable.style/worlds/cards/magnetism-electricity-plasma-hand-bent-neon-circuit-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "Clean developer AI landing page: dark/light bento grid with interactive code preview.",
+    "palette": [
+      "#FFFFFF",
+      "#0F172A",
+      "#10B981"
+    ],
+    "materials": [
+      "clean grid",
+      "hairline borders"
+    ],
+    "viewport": "Two-column hero with headline left, interactive preview right, and feature grid below.",
+    "risk": "Indistinguishable from standard developer AI templates by design.",
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}
