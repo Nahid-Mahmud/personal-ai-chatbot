@@ -25,7 +25,6 @@ import type {
   PendingPdfAttachment,
   StreamChunk,
 } from "@/types/chat";
-import { callOllama } from "@/utils/callOllamaLocalAI";
 import { callOpenRouter } from "@/utils/callOpenRouter";
 import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 import { useRouter } from "next/navigation";
@@ -41,8 +40,6 @@ export function useChatSession(conversationId?: string) {
   const abortControllerRef = useRef<AbortController | null>(null);
   const syncedConversationIdRef = useRef<string | undefined>(undefined);
 
-  const useLocalAi = useAppSelector((state) => state.localAi.localAi);
-  const localAiModel = useAppSelector((state) => state.localAi.localAiModel);
   const reasoningEnabled = useAppSelector((state) => state.model?.reasoningEnabled ?? false);
 
   const conversations = useAppSelector(selectConversations);
@@ -102,26 +99,11 @@ export function useChatSession(conversationId?: string) {
     }
   };
 
-  const validateSend = (pdfCount: number): boolean => {
-    if (useLocalAi && localAiModel === "") {
-      toast.error("Please select a local model");
-      return false;
-    }
-    if (useLocalAi && pdfCount > 0) {
-      toast.error("PDF attachments are only supported with cloud models. Please disable Local AI to send a PDF.");
-      return false;
-    }
-    return true;
-  };
-
   const callProvider = (
     apiMessages: ChatApiMessage[],
     onChunk: (chunk: StreamChunk) => void,
     signal: AbortSignal
   ) => {
-    if (useLocalAi) {
-      return callOllama(apiMessages, localAiModel, selectedContext ?? undefined, onChunk, signal);
-    }
     return callOpenRouter(apiMessages, DEFAULT_MODEL_ID, onChunk, signal, {
       reasoning: { enabled: reasoningEnabled },
     });
@@ -151,7 +133,6 @@ export function useChatSession(conversationId?: string) {
         newImages,
         newPdfs,
         systemContext: contextData?.content,
-        useLocalAi,
       });
 
       if (abortController.signal.aborted) {
@@ -170,7 +151,7 @@ export function useChatSession(conversationId?: string) {
         newImages.length > 0 ||
         newPdfs.length > 0 ||
         historyMessages.some((m) => (m.images?.length ?? 0) > 0 || (m.pdfs?.length ?? 0) > 0);
-      const errorText = getFriendlyErrorMessage(error, useLocalAi, hasAttachments);
+      const errorText = getFriendlyErrorMessage(error, hasAttachments);
       stream.fail(errorText);
       console.warn("Chat request failed:", error);
     } finally {
@@ -207,10 +188,6 @@ export function useChatSession(conversationId?: string) {
       isTyping ||
       abortControllerRef.current
     ) {
-      return;
-    }
-
-    if (!validateSend(pendingPdfs.length)) {
       return;
     }
 
@@ -262,9 +239,6 @@ export function useChatSession(conversationId?: string) {
     if (userIndex < 0) return;
 
     const precedingUser = messages[userIndex];
-    if (!validateSend(precedingUser.pdfs?.length ?? 0)) {
-      return;
-    }
 
     setIsTyping(true);
     dispatch(
@@ -304,10 +278,6 @@ export function useChatSession(conversationId?: string) {
 
     const targetMessage = messages[userIndex];
     if (!nextContent.trim() && !targetMessage.images?.length && !targetMessage.pdfs?.length) {
-      return;
-    }
-
-    if (!validateSend(targetMessage.pdfs?.length ?? 0)) {
       return;
     }
 

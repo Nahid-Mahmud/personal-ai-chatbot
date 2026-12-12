@@ -72,7 +72,7 @@ function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} AIO Chat. All rights reserved.</p>
-          <p>Runs locally in your browser with OpenRouter and Ollama.</p>
+          <p>Runs locally in your browser with OpenRouter.</p>
         </div>
       </div>
     </footer>

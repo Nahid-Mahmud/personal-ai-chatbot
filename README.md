@@ -127,7 +127,7 @@ src/
 ├── lib/                   # Payload builders, image/PDF validation, IndexedDB storage, utils
 ├── redux/                 # Store, hooks, RTK Query baseApi, and feature slices
 ├── types/                 # TypeScript type definitions
-└── utils/                 # OpenRouter streaming client, Ollama helper, error mapping
+└── utils/                 # OpenRouter streaming client, error mapping
 ```
 
 ## Usage

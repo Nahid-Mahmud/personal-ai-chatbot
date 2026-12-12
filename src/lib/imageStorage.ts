@@ -223,12 +223,3 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
-
-/**
- * Encodes a Blob as a raw base64 string without the `data:...;base64,` prefix.
- */
-export async function blobToBase64(blob: Blob): Promise<string> {
-  const dataUrl = await blobToDataUrl(blob);
-  const commaIndex = dataUrl.indexOf(",");
-  return commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
-}

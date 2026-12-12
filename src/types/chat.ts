@@ -33,7 +33,6 @@ export type ChatApiContent = string | ChatApiContentPart[];
 export interface ChatApiMessage {
   role: "assistant" | "user" | "system";
   content: ChatApiContent;
-  images?: string[];
 }
 
 export type StreamChunk =

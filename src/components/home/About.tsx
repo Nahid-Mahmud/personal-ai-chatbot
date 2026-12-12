@@ -5,7 +5,7 @@ const SIGNAL_STAGES = [
   {
     stage: "Input Bus",
     title: "Select a target model and context",
-    body: "Pick OpenRouter Free Models Router or a local Ollama instance, prepend a saved system prompt, and attach up to 4 images or a PDF.",
+    body: "Route requests through OpenRouter Free Models Router, prepend a saved system prompt, and attach up to 4 images or a PDF.",
   },
   {
     stage: "Stream Trace",

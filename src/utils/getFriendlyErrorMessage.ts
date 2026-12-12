@@ -17,11 +17,9 @@ function isNetworkError(error: unknown): boolean {
  * Maps raw transport, API, and provider errors into user-safe messages
  * without leaking internal error strings or stack details to the UI.
  */
-export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasAttachments = false): string {
+export function getFriendlyErrorMessage(error: unknown, hasAttachments = false): string {
   if (isNetworkError(error)) {
-    return isLocalAi
-      ? "Could not connect to your local Ollama server. Please make sure Ollama is running and try again."
-      : "Unable to reach the AI service right now. Please check your connection and try again.";
+    return "Unable to reach the AI service right now. Please check your connection and try again.";
   }
 
   if (error instanceof OpenRouterError) {
@@ -46,10 +44,6 @@ export function getFriendlyErrorMessage(error: unknown, isLocalAi: boolean, hasA
       return "The AI provider is having trouble responding right now. Please try again shortly.";
     }
     return "Something went wrong while getting a response. Please try again.";
-  }
-
-  if (isLocalAi) {
-    return "The selected local model couldn't respond right now. Please verify it is available in Ollama and try again.";
   }
 
   return "Sorry, something went wrong while generating a response. Please try again.";

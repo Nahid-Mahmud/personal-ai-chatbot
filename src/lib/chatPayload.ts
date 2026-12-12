@@ -1,4 +1,4 @@
-import { blobToBase64, blobToDataUrl, getImageRecords } from "@/lib/imageStorage";
+import { blobToDataUrl, getImageRecords } from "@/lib/imageStorage";
 import {
   ChatApiContentPart,
   ChatApiMessage,
@@ -36,9 +36,8 @@ export async function buildApiMessages(params: {
   newImages: PendingImageAttachment[];
   newPdfs?: PendingPdfAttachment[];
   systemContext?: string;
-  useLocalAi: boolean;
 }): Promise<ChatApiMessage[]> {
-  const { historyMessages, newContent, newImages, newPdfs = [], systemContext, useLocalAi } = params;
+  const { historyMessages, newContent, newImages, newPdfs = [], systemContext } = params;
 
   const userHistory = historyMessages.filter((message) => message.role === "user");
   const historicalMediaIds = userHistory.flatMap((message) => [
@@ -107,7 +106,7 @@ export async function buildApiMessages(params: {
         continue;
       }
 
-      const encoded = useLocalAi ? await blobToBase64(item.blob) : await blobToDataUrl(item.blob);
+      const encoded = await blobToDataUrl(item.blob);
       if (encoded.length > remainingChars) {
         notes.push(`[Earlier image omitted due to size limit: ${item.meta.name}]`);
         continue;
@@ -119,11 +118,6 @@ export async function buildApiMessages(params: {
     }
 
     for (const item of turn.pdfs) {
-      if (useLocalAi) {
-        notes.push(`[PDF omitted in Local AI mode: ${item.meta.name}]`);
-        continue;
-      }
-
       if (!item.blob) {
         notes.push(`[PDF unavailable: ${item.meta.name}]`);
         continue;
@@ -166,15 +160,6 @@ export async function buildApiMessages(params: {
     const trimmedText = turn.text.trim();
     const noteText = turn.notes.join("\n");
     const combinedText = [trimmedText, noteText].filter(Boolean).join("\n\n");
-
-    if (useLocalAi) {
-      apiMessages.push({
-        role: "user",
-        content: combinedText || (turn.encodedImages.length > 0 ? "[Attached image]" : ""),
-        ...(turn.encodedImages.length > 0 ? { images: turn.encodedImages } : {}),
-      });
-      continue;
-    }
 
     if (turn.encodedImages.length > 0 || turn.encodedPdfs.length > 0) {
       const parts: ChatApiContentPart[] = [];
