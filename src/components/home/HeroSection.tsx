@@ -21,8 +21,8 @@ function HeroSection() {
 
           <HeroItem>
             <p className="max-w-[48ch] text-base leading-relaxed text-muted-foreground md:text-lg">
-              Route prompts across OpenRouter or local Ollama models with reusable system contexts stored locally in
-              your browser.
+              Stream responses with reasoning steps, Mermaid diagrams, live HTML previews, and image or PDF
+              attachments locally.
             </p>
           </HeroItem>
 

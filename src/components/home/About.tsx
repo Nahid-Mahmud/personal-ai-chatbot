@@ -9,13 +9,13 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "02",
-    title: "Attach a reusable context",
-    body: "Prepend a saved system prompt such as Code Review without retyping instructions every thread.",
+    title: "Attach media and reasoning mode",
+    body: "Prepend a saved system prompt, attach up to 4 images or a PDF, and toggle Reasoning Mode when needed.",
   },
   {
     step: "03",
     title: "Keep work in your browser",
-    body: "Messages and custom contexts persist in local storage so you can resume or reset anytime.",
+    body: "Threads, contexts, and compressed images persist in localStorage and IndexedDB with instant sidebar search.",
   },
 ];
 

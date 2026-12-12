@@ -2,8 +2,8 @@ export interface CapabilityTile {
   id: string;
   title: string;
   description: string;
-  span: "wide" | "narrow";
-  kind: "code" | "privacy" | "shortcuts" | "models";
+  span: "wide" | "narrow" | "half";
+  kind: "code" | "reasoning" | "diagrams" | "multimodal" | "privacy" | "models";
 }
 
 export interface ArchitectureSpecGroup {
@@ -19,34 +19,50 @@ export interface ArchitectureSpecGroup {
 export const CAPABILITY_TILES: CapabilityTile[] = [
   {
     id: "markdown-code",
-    title: "Structured Markdown & Syntax Highlighting",
+    title: "Structured Markdown, Math & Data Blocks",
     description:
-      "GFM tables, blockquotes, lists, and fenced code blocks render cleanly with one-click copy.",
+      "GFM tables, KaTeX math formulas, syntax-highlighted code with one-click copy, plus interactive CSV, JSON, and diff viewers.",
     span: "wide",
     kind: "code",
   },
   {
-    id: "local-storage",
-    title: "Local-First Persistence",
+    id: "reasoning-mode",
+    title: "Collapsible Reasoning Mode",
     description:
-      "Threads, selected models, and custom system contexts stay in your browser via Redux Persist.",
+      "Toggle reasoning output from the composer and inspect collapsible <think> and <plan> steps inline.",
     span: "narrow",
+    kind: "reasoning",
+  },
+  {
+    id: "mermaid-html",
+    title: "Mermaid Diagrams & Live Previews",
+    description:
+      "Render Mermaid diagrams with zoom, pan, and SVG/PNG export, or toggle live rendered HTML and SVG previews.",
+    span: "narrow",
+    kind: "diagrams",
+  },
+  {
+    id: "multimodal-attachments",
+    title: "Images & PDF Attachments",
+    description:
+      "Attach up to 4 client-compressed images with lightbox inspection, or 1 PDF up to 2 MB per message for document analysis.",
+    span: "wide",
+    kind: "multimodal",
+  },
+  {
+    id: "local-storage",
+    title: "Local-First Thread Persistence",
+    description:
+      "Conversations, contexts, and image blobs stay in browser localStorage and IndexedDB with instant sidebar search.",
+    span: "half",
     kind: "privacy",
   },
   {
-    id: "composer-flow",
-    title: "Keyboard-First Composer",
+    id: "streaming-actions",
+    title: "Streaming, Routing & Message Actions",
     description:
-      "Auto-expanding prompt input with Enter to send, Shift+Enter for new lines, and instant reset.",
-    span: "narrow",
-    kind: "shortcuts",
-  },
-  {
-    id: "openrouter-catalog",
-    title: "Automatic Free-Tier Routing",
-    description:
-      "Requests route automatically via OpenRouter's Free Models Router without manual model switching.",
-    span: "wide",
+      "Real-time SSE streaming with one-click stop, OpenRouter Free Models auto-routing, regenerate, and edit-and-resend.",
+    span: "half",
     kind: "models",
   },
 ];
@@ -55,38 +71,38 @@ export const ARCHITECTURE_SPECS: ArchitectureSpecGroup[] = [
   {
     id: "persistence",
     heading: "Client-Side Persistence",
-    summary: "No account gate. State stays in local storage and survives page reloads.",
+    summary: "No account gate. Threads, contexts, and media stay in your browser and survive reloads.",
     items: [
       {
         label: "Context Library",
-        detail: "Create, edit, duplicate, and activate reusable system prompts across sessions.",
+        detail: "Create, edit, duplicate, and switch reusable system prompts across sessions.",
       },
       {
-        label: "Thread Continuity",
-        detail: "Conversation history persists automatically with one-click reset when starting fresh.",
+        label: "Thread Continuity & Search",
+        detail: "Multi-thread history persists in localStorage with dedicated /chat/[id] routes and sidebar filtering.",
       },
       {
-        label: "Zero Lock-In",
-        detail: "Copy any context or assistant output to clipboard in a single click.",
+        label: "IndexedDB Media Storage",
+        detail: "Attached images are resized client-side and stored in IndexedDB alongside PDF document payloads.",
       },
     ],
   },
   {
     id: "runtime",
-    heading: "Model & Rendering Runtime",
-    summary: "Built for technical reading, code review, and rapid model comparison.",
+    heading: "Response & Rendering Runtime",
+    summary: "Built for technical reading, diagramming, live previews, and rapid iteration.",
     items: [
       {
-        label: "OpenRouter Auto-Routing",
-        detail: "Automatically routes prompts through openrouter/free to an available free-tier model.",
+        label: "Reasoning & Rich Formatting",
+        detail: "Collapsible thinking blocks, GFM tables, KaTeX math, syntax highlighting, and CSV/JSON/diff viewers.",
       },
       {
-        label: "Local Ollama Support",
-        detail: "Optional local endpoint client at localhost:11434 when running local weights.",
+        label: "Mermaid & Live HTML/SVG",
+        detail: "Interactive Mermaid diagrams with zoom, pan, and SVG/PNG export plus sandboxed HTML/SVG preview toggles.",
       },
       {
-        label: "GFM & Prism Output",
-        detail: "Renders tables, inline code, and multi-line code blocks with dedicated copy controls.",
+        label: "Streaming & Message Actions",
+        detail: "SSE streaming via OpenRouter Free Models Router with stop, regenerate, and edit-and-resend controls.",
       },
     ],
   },

@@ -12,7 +12,8 @@ function Footer() {
               <span className="text-base">AIO Chat</span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Multi-model AI workspace with reusable system contexts, code rendering, and local browser persistence.
+              AI workspace with reusable contexts, reasoning mode, Mermaid diagrams, live previews, and local browser
+              persistence.
             </p>
           </div>
 

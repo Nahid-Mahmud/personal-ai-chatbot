@@ -10,7 +10,8 @@ export default function WhyChooseUs() {
             Built for daily technical work
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Predictable client-side state paired with multi-model routing and structured markdown output.
+            Predictable local-first persistence paired with streaming reasoning, Mermaid diagrams, live previews, and
+            multimodal attachments.
           </p>
         </RevealBlock>
 
