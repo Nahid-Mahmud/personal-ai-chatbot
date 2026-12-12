@@ -8,29 +8,9 @@ import ThemeChange from "../shared/ThemeChange";
 
 export function BrandMark() {
   return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect
-        x="1.5"
-        y="1.5"
-        width="17"
-        height="17"
-        rx="4.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M6 7.5H14M6 10.5H11"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0">
+      <rect x="1.5" y="1.5" width="17" height="17" rx="4.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6 7.5H14M6 10.5H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       <circle cx="13.5" cy="13" r="1.5" className="fill-accent-brand" />
     </svg>
   );
@@ -55,42 +35,24 @@ function HomePageHeader() {
   }, [mobileMenuOpen]);
 
   return (
-    <header
-      ref={headerRef}
-      className="sticky top-0 z-40 h-14 border-b border-border bg-background/90 backdrop-blur-md"
-    >
+    <header ref={headerRef} className="sticky top-0 z-40 h-14 border-b border-border bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 font-display font-semibold tracking-tight text-foreground"
-        >
+        <Link href="/" className="flex items-center gap-2.5 font-display font-semibold tracking-tight text-foreground">
           <BrandMark />
           <span className="text-base">AIO Chat</span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
-          <Link
-            href="#capabilities"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <Link href="#capabilities" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
             Capabilities
           </Link>
-          <Link
-            href="#workflow"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <Link href="#workflow" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
             Signal Path
           </Link>
-          <Link
-            href="#specs"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <Link href="#specs" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
             Architecture
           </Link>
-          <Link
-            href="/contexts"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <Link href="/contexts" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
             Contexts
           </Link>
           <div className="flex items-center gap-2 border-l border-border pl-4">
@@ -100,7 +62,7 @@ function HomePageHeader() {
               href="/chat"
               className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-accent-brand px-3.5 text-xs font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
             >
-              Open Workspace
+              Open Chat
             </Link>
           </div>
         </nav>
@@ -167,7 +129,7 @@ function HomePageHeader() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="mt-1 inline-flex h-9 items-center justify-center rounded-md bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground"
               >
-                Open Workspace
+                Open Chat
               </Link>
             </nav>
           </motion.div>

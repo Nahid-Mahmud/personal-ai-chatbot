@@ -28,7 +28,7 @@ export default function CtaSection() {
               href="/chat"
               className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-[#00d084] px-6 text-sm font-medium text-[#07130e] transition-transform hover:opacity-90 active:scale-[0.98]"
             >
-              Open Workspace
+              Open Chat
             </Link>
           </div>
         </RevealBlock>

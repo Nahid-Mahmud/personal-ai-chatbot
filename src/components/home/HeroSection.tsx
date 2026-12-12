@@ -15,8 +15,8 @@ function HeroSection() {
 
           <HeroItem>
             <p className="max-w-[46ch] text-base leading-relaxed text-muted-foreground md:text-lg">
-              Stream responses with reasoning steps, Mermaid diagrams, live HTML previews, and image or PDF
-              attachments locally.
+              Stream responses with reasoning steps, Mermaid diagrams, live HTML previews, and image or PDF attachments
+              locally.
             </p>
           </HeroItem>
 
@@ -27,7 +27,7 @@ function HeroSection() {
                 prefetch={true}
                 className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md bg-accent-brand px-5 text-sm font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
               >
-                Open Workspace
+                Open Chat
               </Link>
               <Link
                 href="/contexts"

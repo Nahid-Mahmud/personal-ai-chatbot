@@ -116,6 +116,7 @@ AIO Chat is designed like a calibrated hardware test bench: quiet neutral surfac
 Instead of decorative chrome, the interface relies on crisp hairline borders (`1px`), subtle tonal stepping between background, sidebar, and card planes, and `Geist Mono` metadata tags for technical legibility. Signal Emerald is reserved strictly for primary calls-to-action, active selections, and focus rings—never diluted across decorative backgrounds. The system explicitly rejects neon AI gradients, glowing glassmorphism, and decorative clutter.
 
 **Key Characteristics:**
+
 - **Tonal & Hairline-First:** Surfaces separate through subtle lightness shifts and `1px` borders rather than heavy drop shadows.
 - **Technical Typography:** `Geist` carries crisp UI and prose legibility while `Geist Mono` anchors eyebrows, model identifiers, and status badges.
 - **Tactile & Restrained Controls:** Interactive buttons and tabs pair clean borders with subtle `0.98` active-press feedback and exponential ease-out reveals.
@@ -126,10 +127,12 @@ Instead of decorative chrome, the interface relies on crisp hairline borders (`1
 A restrained neutral slate-paper foundation paired with a single high-contrast Signal Emerald accent that shifts cleanly between light and dark modes.
 
 ### Primary
-- **Signal Emerald** (`signal-emerald` / `signal-emerald-dark`): Used exclusively for primary workspace CTAs ("Open Workspace"), active preset tabs, active context badges, sidebar active indicators, and keyboard focus rings. Its scarcity gives immediate directional clarity.
+
+- **Signal Emerald** (`signal-emerald` / `signal-emerald-dark`): Used exclusively for primary workspace CTAs ("Open Chat"), active preset tabs, active context badges, sidebar active indicators, and keyboard focus rings. Its scarcity gives immediate directional clarity.
 - **Obsidian Ink** (`obsidian-ink`): High-contrast dark ink used for standard `default` shadcn action buttons and primary text selections in light mode, inverting cleanly to light ink in dark mode.
 
 ### Neutral
+
 - **Cool Paper** (`cool-paper` / `obsidian-slate`): The root canvas background (`--background`), calibrated with a faint cool-blue undertone (`hue 247`–`260`) to prevent clinical glare.
 - **Surface Card** (`surface-card` / `surface-card-dark`): Slightly elevated card and popover plane (`--card`), one lightness step brighter than the canvas in both light and dark themes.
 - **Surface Sidebar** (`surface-sidebar`): Dedicated navigation plane (`--sidebar`) sitting visually between the root canvas and elevated cards.
@@ -138,9 +141,11 @@ A restrained neutral slate-paper foundation paired with a single high-contrast S
 - **Hairline & Input Borders** (`hairline-border`, `input-border`): Crisp `1px` structural dividers (`oklch(0.90 0.004 260)` in light mode; translucent white `12%`–`16%` in dark mode).
 
 ### Semantic
+
 - **Destructive Crimson** (`destructive-crimson`): Reserved for delete confirmations, error alerts, and invalid field states.
 
 ### Named Rules
+
 **The Signal-Only Emerald Rule.** Signal Emerald (`--accent-brand`) is reserved for primary CTAs, active selections, and focus rings (`--ring`). Never use it as a large container fill or decorative background wash.
 
 **The Cool-Neutral Plane Rule.** All surface grays carry a subtle cool slate hue (`247`–`260` in OKLCH) so borders, cards, and sidebars feel unified rather than muddy.
@@ -154,6 +159,7 @@ A restrained neutral slate-paper foundation paired with a single high-contrast S
 **Character:** Clean geometric sans-serif proportions paired with a crisp technical monospace voice for model IDs, metadata pills, and section eyebrows.
 
 ### Hierarchy
+
 - **Display** (`600`, `clamp(2.25rem, 4vw, 3.25rem)`, `1.08` line-height, `-0.025em` tracking): Hero headlines only; tight leading and tracking give authority without oversized bloat.
 - **Headline** (`600`, `1.25rem`, `1.25` line-height, `-0.015em` tracking): Section headers and modal titles.
 - **Title** (`500`, `1rem`, `1.375` line-height, `-0.01em` tracking): Card titles (`ContextCard`), brand wordmark (`AIO Chat`), and dialog headers.
@@ -161,6 +167,7 @@ A restrained neutral slate-paper foundation paired with a single high-contrast S
 - **Label** (`500`, `0.6875rem`–`0.75rem`, `1.33` line-height, `0.18em` uppercase tracking for eyebrows; normal tracking for badges): Eyebrow labels (`Multi-Model Workspace`), model metadata, and `Built-in` / `Active` status pills.
 
 ### Named Rules
+
 **The Monospace Metadata Rule.** Technical identifiers—model names, attachment counts, timing badges, and section eyebrows—always render in `Geist Mono` at `11px`–`12px` to separate system metadata from prose.
 
 ## Layout
@@ -174,11 +181,13 @@ Application views use `AppShell`, a full-height flex layout pairing a `bg-card` 
 Surfaces are **Tonal & Hairline-First**. Depth is communicated primarily by stepping background lightness (`--background` → `--sidebar` → `--card`) and framing containers with `1px` `--border` lines. Shadows are intentionally scarce and subtle (`shadow-xs` on interactive form/button controls, `shadow-sm` on featured hero preview cards), while dense workspace cards (`ContextCard`) use `shadow-none` and signal interactivity through border contrast shifts (`hover:border-foreground/20`).
 
 ### Shadow Vocabulary
+
 - **Control Subtle (`shadow-xs`)** (`0 1px 2px 0 rgb(0 0 0 / 0.05)`): Applied to standard `Button`, `Input`, and `Textarea` primitives for faint tactile separation.
 - **Surface Subtle (`shadow-sm`)** (`0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`): Reserved for base `Card` containers and the hero `WorkspacePreview` frame.
 - **Header Frosted (`backdrop-blur-md`)**: Applied to the sticky `HomePageHeader` (`bg-background/85`) so scrolling content softens cleanly behind navigation.
 
 ### Named Rules
+
 **The Hairline-First Rule.** Separate adjacent panels and cards with `1px` `--border` strokes and tonal background steps before reaching for drop shadows.
 
 ## Shapes
@@ -190,6 +199,7 @@ The system anchors on a `0.5rem` (`8px`) base radius (`--radius`), deriving four
 Controls feel **tactile and restrained**: crisp `1px` borders, `Geist Mono` metadata pills, and subtle `0.98` active press feedback (`0.96` on compact icon buttons).
 
 ### Buttons
+
 - **Shape:** Gently rounded (`8px` for primary marketing CTAs and workspace actions; `6px` for standard `ui/button` primitives).
 - **Brand Primary:** Signal Emerald fill (`--accent-brand`) with high-contrast foreground (`--accent-brand-foreground`), `44px` hero height (`20px` horizontal padding) or `36px` header height (`16px` horizontal padding).
 - **Default / Ink:** `--primary` fill with `--primary-foreground`, `36px` height, `8px 16px` padding, `shadow-xs`.
@@ -197,10 +207,12 @@ Controls feel **tactile and restrained**: crisp `1px` borders, `Geist Mono` meta
 - **Outline / Secondary / Ghost:** `border-border` on `--card` or `--background` for outline; `--secondary` fill for secondary actions; transparent with `--accent` hover for ghost icon triggers.
 
 ### Chips / Badges
+
 - **Style:** Compact `6px` (`rounded-md`) pill with `2px 8px` padding, `11px`–`12px` `Geist Mono` or medium sans text, `1px` border or translucent tint.
 - **State:** `Built-in` uses `--secondary` fill; `Active` uses `15%` Signal Emerald tint (`bg-accent-brand/15`) with Signal Emerald text.
 
 ### Cards / Containers
+
 - **Corner Style:** `12px` (`rounded-xl`).
 - **Background:** `--card` (`surface-card` / `surface-card-dark`) with `--card-foreground`.
 - **Shadow Strategy:** `shadow-sm` on standalone cards; `shadow-none` on dense grid cards (`ContextCard`) with `hover:border-foreground/20`.
@@ -208,27 +220,32 @@ Controls feel **tactile and restrained**: crisp `1px` borders, `Geist Mono` meta
 - **Internal Padding:** `20px`–`24px` (`py-5` to `py-6`, `px-6`).
 
 ### Inputs / Fields
+
 - **Style:** `1px solid var(--input)` stroke, transparent background in light mode (`bg-input/30` in dark mode), `6px` (`rounded-md`) radius, `36px` height (`Input`) or `min-h-16` auto-sizing (`Textarea`), `shadow-xs`.
 - **Focus:** Shifts border to `--ring` and adds a `3px` `--ring/50` focus halo.
 - **Error / Disabled:** `aria-invalid` shifts border to `--destructive` with a `20%`–`40%` destructive ring; disabled reduces opacity to `50%`.
 
 ### Navigation
+
 - Sticky `64px` top bar (`HomePageHeader`) with `BrandMark`, `14px` muted-to-foreground links, theme toggle, and Signal Emerald CTA; collapses to a `Menu` / `X` drawer on mobile.
 - Workspace `Sidebar` pairs `BrandMark`, `Chat` (with quick `+` New Chat trigger) and `Contexts` `NavItem` links (`8px` radius), and a searchable conversation history list.
 
 ### Signature Component: WorkspacePreview & BrandMark
+
 - **`BrandMark`:** A `20x20` rounded-square (`rx="4.5"`) `1.5px` stroke frame containing two horizontal message lines and a Signal Emerald status dot—visually anchoring both the marketing header and workspace sidebar.
 - **`WorkspacePreview` (Logic-Analyzer Scope):** An interactive `12px`-rounded dark anodized chassis (`#0d1014`) with a `#13171e` bezel bar, `CH1`–`CH3` channel softkeys (`Code & Diff`, `Reasoning & Mermaid`, `HTML & Attachments`), a calibrated SVG graticule with an animated `#00d084` phosphor waveform trace, and a live output readout that launches `/chat` pre-configured.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** reserve Signal Emerald (`--accent-brand`) strictly for primary CTAs, active tabs/contexts, and focus rings (**The Signal-Only Emerald Rule**).
 - **Do** use `Geist Mono` at `11px`–`12px` for model names, eyebrows, and status badges (**The Monospace Metadata Rule**).
 - **Do** rely on `1px` `--border` lines and subtle OKLCH lightness steps before adding shadows (**The Hairline-First Rule**).
 - **Do** include `active:scale-[0.98]` on primary buttons and respect `prefers-reduced-motion` on all transitions and `MotionPrimitives`.
 
 ### Don't:
+
 - **Don't** introduce neon AI gradients, glowing glassmorphism, or multi-hue accent badges.
 - **Don't** apply heavy drop shadows (`shadow-lg`, `shadow-xl`) to cards or workspace containers.
 - **Don't** mix warm-yellow or uncalibrated grays into surfaces; keep neutral backgrounds in the cool slate `247`–`260` OKLCH hue range.
