@@ -1,21 +1,21 @@
 import Image from "next/image";
 import { RevealBlock } from "./MotionPrimitives";
 
-const WORKFLOW_STEPS = [
+const SIGNAL_STAGES = [
   {
-    step: "01",
-    title: "Select a target model",
-    body: "Pick from OpenRouter free-tier instruction models or route to a local Ollama instance.",
+    stage: "Input Bus",
+    title: "Select a target model and context",
+    body: "Pick OpenRouter Free Models Router or a local Ollama instance, prepend a saved system prompt, and attach up to 4 images or a PDF.",
   },
   {
-    step: "02",
-    title: "Attach media and reasoning mode",
-    body: "Prepend a saved system prompt, attach up to 4 images or a PDF, and toggle Reasoning Mode when needed.",
+    stage: "Stream Trace",
+    title: "Inspect reasoning and live renders",
+    body: "Toggle Reasoning Mode in the composer to inspect collapsible <think> and <plan> steps alongside Mermaid diagrams and HTML previews.",
   },
   {
-    step: "03",
+    stage: "Local Store",
     title: "Keep work in your browser",
-    body: "Threads, contexts, and compressed images persist in localStorage and IndexedDB with instant sidebar search.",
+    body: "Threads, contexts, and compressed images persist in localStorage and IndexedDB with instant sidebar search and zero account gate.",
   },
 ];
 
@@ -38,7 +38,7 @@ function About() {
 
           <div className="space-y-8 md:col-span-6">
             <div className="space-y-3">
-              <h2 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-foreground md:text-4xl">
                 One context library across every model
               </h2>
               <p className="max-w-[60ch] text-base leading-relaxed text-muted-foreground">
@@ -47,17 +47,17 @@ function About() {
               </p>
             </div>
 
-            <ol className="space-y-5 border-t border-border pt-6">
-              {WORKFLOW_STEPS.map((item) => (
-                <li key={item.step} className="grid grid-cols-[2rem_1fr] gap-3">
-                  <span className="font-mono text-xs font-medium text-accent-brand pt-1">{item.step}</span>
-                  <div>
+            <dl className="divide-y divide-border border-t border-border">
+              {SIGNAL_STAGES.map((item) => (
+                <div key={item.stage} className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-[7.5rem_1fr] sm:gap-4">
+                  <dt className="font-mono text-xs font-medium text-accent-brand sm:pt-0.5">{item.stage}</dt>
+                  <dd>
                     <h3 className="text-base font-medium text-foreground">{item.title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
-                  </div>
-                </li>
+                  </dd>
+                </div>
               ))}
-            </ol>
+            </dl>
           </div>
         </RevealBlock>
       </div>

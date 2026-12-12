@@ -18,6 +18,7 @@ html {
   --color-foreground: var(--foreground);
   --color-accent-brand: var(--accent-brand);
   --color-accent-brand-foreground: var(--accent-brand-foreground);
+  --font-display: var(--font-archivo);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -107,12 +108,12 @@ html {
   --muted-foreground: oklch(0.68 0.008 260);
   --accent: oklch(0.235 0.006 260);
   --accent-foreground: oklch(0.96 0.003 260);
-  --accent-brand: #10b981;
-  --accent-brand-foreground: #09090b;
+  --accent-brand: #00d084;
+  --accent-brand-foreground: #07130e;
   --destructive: oklch(0.68 0.19 22.2);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: #10b981;
+  --ring: #00d084;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -120,12 +121,12 @@ html {
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.165 0.005 260);
   --sidebar-foreground: oklch(0.96 0.003 260);
-  --sidebar-primary: #10b981;
-  --sidebar-primary-foreground: #09090b;
+  --sidebar-primary: #00d084;
+  --sidebar-primary-foreground: #07130e;
   --sidebar-accent: oklch(0.235 0.006 260);
   --sidebar-accent-foreground: oklch(0.96 0.003 260);
   --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: #10b981;
+  --sidebar-ring: #00d084;
 }
 
 @utility container {
@@ -142,5 +143,13 @@ html {
   }
   body {
     @apply bg-background text-foreground font-sans;
+    caret-color: var(--accent-brand);
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--accent-brand) 24%, transparent);
+    color: var(--foreground);
+  }
+  a {
+    text-underline-offset: 4px;
   }
 }

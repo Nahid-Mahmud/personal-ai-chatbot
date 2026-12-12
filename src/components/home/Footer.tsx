@@ -7,7 +7,7 @@ function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="md:col-span-6">
-            <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
+            <Link href="/" className="inline-flex items-center gap-2.5 font-display font-semibold tracking-tight">
               <BrandMark />
               <span className="text-base">AIO Chat</span>
             </Link>
@@ -37,7 +37,7 @@ function Footer() {
               </li>
               <li>
                 <Link href="/#workflow" className="transition-colors hover:text-foreground">
-                  Workflow
+                  Signal Path
                 </Link>
               </li>
             </ul>
@@ -70,7 +70,7 @@ function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} AIO Chat. All rights reserved.</p>
           <p>Runs locally in your browser with OpenRouter and Ollama.</p>
         </div>

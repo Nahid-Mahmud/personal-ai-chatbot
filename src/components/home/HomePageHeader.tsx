@@ -57,18 +57,18 @@ function HomePageHeader() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 h-16 border-b border-border bg-background/85 backdrop-blur-md"
+      className="sticky top-0 z-40 h-14 border-b border-border bg-background/90 backdrop-blur-md"
     >
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground"
+          className="flex items-center gap-2.5 font-display font-semibold tracking-tight text-foreground"
         >
           <BrandMark />
           <span className="text-base">AIO Chat</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
           <Link
             href="#capabilities"
             className="text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -79,7 +79,13 @@ function HomePageHeader() {
             href="#workflow"
             className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            Workflow
+            Signal Path
+          </Link>
+          <Link
+            href="#specs"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Architecture
           </Link>
           <Link
             href="/contexts"
@@ -87,12 +93,12 @@ function HomePageHeader() {
           >
             Contexts
           </Link>
-          <div className="flex items-center gap-2 pl-2">
+          <div className="flex items-center gap-2 border-l border-border pl-4">
             <ThemeChange />
             <Link
               prefetch={true}
               href="/chat"
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-accent-brand px-3.5 text-xs font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
             >
               Open Workspace
             </Link>
@@ -106,7 +112,7 @@ function HomePageHeader() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-accent"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" strokeWidth={1.75} />
@@ -120,39 +126,46 @@ function HomePageHeader() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+            initial={reduceMotion ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="border-b border-border bg-background px-4 py-4 shadow-sm md:hidden"
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="border-b border-border bg-background px-4 py-4 md:hidden"
           >
-            <nav className="flex flex-col gap-3">
+            <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
               <Link
                 href="#capabilities"
-                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => setMobileMenuOpen(false)}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 Capabilities
               </Link>
               <Link
                 href="#workflow"
-                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => setMobileMenuOpen(false)}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
-                Workflow
+                Signal Path
+              </Link>
+              <Link
+                href="#specs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Architecture
               </Link>
               <Link
                 href="/contexts"
-                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => setMobileMenuOpen(false)}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 Contexts
               </Link>
               <Link
                 prefetch={true}
                 href="/chat"
-                className="mt-1 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground transition-transform active:scale-[0.98]"
                 onClick={() => setMobileMenuOpen(false)}
+                className="mt-1 inline-flex h-9 items-center justify-center rounded-md bg-accent-brand px-4 text-sm font-medium text-accent-brand-foreground"
               >
                 Open Workspace
               </Link>
