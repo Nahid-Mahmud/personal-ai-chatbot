@@ -13,9 +13,7 @@ let refreshing: Promise<unknown> | null = null;
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as
-      | (InternalAxiosRequestConfig & { _retry?: boolean })
-      | undefined;
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
     // A 401 from /auth means a wrong password or an ended session, so a refresh cannot help.
     // Without this check, a failed refresh would also wait for itself forever.
@@ -29,7 +27,7 @@ axiosInstance.interceptors.response.use(
     }
 
     originalRequest._retry = true;
-    refreshing ??= axiosInstance.post("/auth/refresh-token").finally(() => {
+    refreshing ??= axiosInstance.post("/auth/refresh").finally(() => {
       refreshing = null;
     });
 
@@ -41,5 +39,5 @@ axiosInstance.interceptors.response.use(
     }
 
     return axiosInstance(originalRequest);
-  }
+  },
 );
