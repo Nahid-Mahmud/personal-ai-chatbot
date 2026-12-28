@@ -5,7 +5,8 @@ import { buildApiMessages } from "@/lib/chatPayload";
 import { createAssistantStream } from "@/lib/createAssistantStream";
 import { hydrateMessageMedia } from "@/lib/hydrateMessageMedia";
 import { persistAttachments } from "@/lib/persistAttachments";
-import { selectContexts, selectSelectedContext } from "@/redux/features/chatContextSlice";
+import { selectSelectedContext } from "@/redux/features/chatContextSlice";
+import { useGetContextsQuery } from "@/redux/features/context/context.api";
 import {
   addMessage,
   createConversation,
@@ -47,7 +48,7 @@ export function useChatSession(conversationId?: string) {
   const activeConversation = useAppSelector(selectActiveConversation(conversationId));
   const messages = activeConversation?.messages ?? EMPTY_MESSAGES;
 
-  const contexts = useAppSelector(selectContexts);
+  const { data: contexts = [] } = useGetContextsQuery();
   const selectedContext = useAppSelector(selectSelectedContext);
 
   useEffect(() => {

@@ -5,70 +5,93 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { editContext } from "@/redux/features/chatContextSlice";
-import { RootState } from "@/redux/store";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { getErrorMessage } from "@/redux/errors";
+import { useUpdateContextMutation, type ChatContext } from "@/redux/features/context/context.api";
+import { Loader2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
+
+const MAX_TITLE_LENGTH = 200;
+const MAX_CONTENT_LENGTH = 10000;
 
 interface EditContextModalProps {
   isOpen: boolean;
   onClose: () => void;
-  contextId: string | null;
+  context: Pick<ChatContext, "id" | "title" | "content">;
 }
 
-export function EditContextModal({ isOpen, onClose, contextId }: EditContextModalProps) {
-  const allContexts = useSelector((state: RootState) => state?.context?.contexts);
-  const context = allContexts?.find(
-    (ctx: { id: string; title: string; content: string }) => ctx?.id === contextId
-  );
-
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+export function EditContextModal({ isOpen, onClose, context }: EditContextModalProps) {
+  const [title, setTitle] = useState(context.title);
+  const [content, setContent] = useState(context.content);
   const [error, setError] = useState<string | null>(null);
 
-  const dispatch = useDispatch();
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!title.trim()) {
-      setError("Title is required.");
-      return;
-    }
-
-    if (!content.trim()) {
-      setError("Context content is required.");
-      return;
-    }
-
-    dispatch(editContext({ id: context?.id, title: title.trim(), content: content.trim() }));
-    toast.success("Context updated successfully!");
-
-    resetForm();
-    onClose();
-  };
+  const [updateContext, { isLoading }] = useUpdateContextMutation();
 
   const resetForm = () => {
-    setTitle("");
-    setContent("");
+    setTitle(context.title);
+    setContent(context.content);
     setError(null);
   };
 
   const handleClose = () => {
+    if (isLoading) return;
     resetForm();
     onClose();
   };
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+
+    if (!trimmedTitle) {
+      setError("Title is required.");
+      return;
+    }
+    if (trimmedTitle.length > MAX_TITLE_LENGTH) {
+      setError(`Title must be ${MAX_TITLE_LENGTH} characters or fewer.`);
+      return;
+    }
+
+    if (!trimmedContent) {
+      setError("Context content is required.");
+      return;
+    }
+    if (trimmedContent.length > MAX_CONTENT_LENGTH) {
+      setError(`Context content must be ${MAX_CONTENT_LENGTH} characters or fewer.`);
+      return;
+    }
+
+    if (trimmedTitle === context.title && trimmedContent === context.content) {
+      onClose();
+      return;
+    }
+
+    try {
+      await updateContext({
+        id: context.id,
+        title: trimmedTitle,
+        content: trimmedContent,
+      }).unwrap();
+      toast.success("Context updated successfully!");
+      onClose();
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to update context. Please try again."));
+    }
+  };
+
   useEffect(() => {
-    if (context) {
+    if (isOpen) {
       setTitle(context.title);
       setContent(context.content);
+      setError(null);
     }
-  }, [context, isOpen]);
+  }, [context.title, context.content, isOpen]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="rounded-xl border-border bg-card sm:max-w-[520px]">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
@@ -83,22 +106,26 @@ export function EditContextModal({ isOpen, onClose, contextId }: EditContextModa
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="edit-title">Title</Label>
+              <Label htmlFor={`edit-title-${context.id}`}>Title</Label>
               <Input
-                id="edit-title"
+                id={`edit-title-${context.id}`}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                maxLength={MAX_TITLE_LENGTH}
+                disabled={isLoading}
                 placeholder="Enter a descriptive title"
                 className="w-full rounded-lg"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-content">System Instructions</Label>
+              <Label htmlFor={`edit-content-${context.id}`}>System Instructions</Label>
               <Textarea
-                id="edit-content"
+                id={`edit-content-${context.id}`}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
+                maxLength={MAX_CONTENT_LENGTH}
+                disabled={isLoading}
                 placeholder="Enter the context instructions..."
                 className="min-h-[150px] max-h-[300px] w-full rounded-lg"
               />
@@ -109,13 +136,21 @@ export function EditContextModal({ isOpen, onClose, contextId }: EditContextModa
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={handleClose} className="cursor-pointer rounded-lg">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              disabled={isLoading}
+              className="cursor-pointer rounded-lg"
+            >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isLoading}
               className="cursor-pointer rounded-lg bg-accent-brand text-accent-brand-foreground hover:opacity-90"
             >
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               Update Context
             </Button>
           </DialogFooter>

@@ -4,14 +4,16 @@ import { useAppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DEFAULT_MODEL_ID } from "@/data/models";
-import { selectContext } from "@/redux/features/chatContextSlice";
+import { clearSelectedContext, selectContext, selectSelectedContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
+import { useGetContextsQuery } from "@/redux/features/context/context.api";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { RootState } from "@/redux/store";
 import { Conversation } from "@/types/chat";
 import { Download, Github, Linkedin, Menu } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { AddContextModal } from "../context/AddContextModal";
 import ThemeChange from "../shared/ThemeChange";
 
@@ -41,6 +43,8 @@ function buildConversationMarkdown(conversation: Conversation): string {
   return [`# ${conversation.title}`, ...sections].join("\n\n");
 }
 
+const NO_CONTEXT_VALUE = "__none__";
+
 export function ChatHeader() {
   const [isAddContextModalOpen, setIsAddContextModalOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -49,15 +53,19 @@ export function ChatHeader() {
   const appShell = useAppShell();
 
   const selectedModelFromReduxStore = useSelector((state: RootState) => state.model.model);
-  const contextsFromReduxStore = useSelector((state: RootState) => state?.context?.contexts);
-  const selectedContextFromReduxStore = useSelector((state: RootState) => state?.context?.selectedContext);
+  const {
+    data: contexts = [],
+    isLoading: isContextsLoading,
+    isSuccess: isContextsLoaded,
+  } = useGetContextsQuery();
+  const selectedContextId = useAppSelector(selectSelectedContext);
   const activeConversation = useSelector((state: RootState) => {
     const conversations: Conversation[] | undefined = state.chat?.conversations;
     if (!conversations || conversations.length === 0) return undefined;
     return conversations.find((c) => c.id === state.chat?.activeConversationId) ?? conversations[0];
   });
 
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
     setMounted(true);
@@ -90,13 +98,17 @@ export function ChatHeader() {
   }, [selectedModelFromReduxStore, dispatch]);
 
   useEffect(() => {
-    if (!selectedContextFromReduxStore && contextsFromReduxStore && contextsFromReduxStore.length > 0) {
-      dispatch(selectContext({ id: contextsFromReduxStore[0]?.id }));
+    if (
+      isContextsLoaded &&
+      selectedContextId &&
+      !contexts.some((ctx) => ctx.id === selectedContextId)
+    ) {
+      dispatch(clearSelectedContext());
     }
-  }, [contextsFromReduxStore, selectedContextFromReduxStore, dispatch]);
+  }, [isContextsLoaded, contexts, selectedContextId, dispatch]);
 
   const handleContextChange = (contextId: string) => {
-    dispatch(selectContext({ id: contextId }));
+    dispatch(selectContext({ id: contextId === NO_CONTEXT_VALUE ? null : contextId }));
   };
 
   const handleExport = (format: "md" | "json") => {
@@ -123,7 +135,7 @@ export function ChatHeader() {
     setIsExportMenuOpen(false);
   };
 
-  const activeContextValue = mounted ? selectedContextFromReduxStore || "" : "";
+  const activeContextValue = mounted ? selectedContextId ?? NO_CONTEXT_VALUE : NO_CONTEXT_VALUE;
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
@@ -143,12 +155,17 @@ export function ChatHeader() {
           )}
 
           <div className="flex w-full items-center gap-1.5 sm:w-auto">
-            <Select disabled={!mounted} value={activeContextValue} onValueChange={handleContextChange}>
+            <Select
+              disabled={!mounted || isContextsLoading}
+              value={activeContextValue}
+              onValueChange={handleContextChange}
+            >
               <SelectTrigger className="h-9 w-full rounded-lg sm:w-[190px]" aria-label="Select conversation context">
-                <SelectValue placeholder="Select context" />
+                <SelectValue placeholder="No context" />
               </SelectTrigger>
               <SelectContent>
-                {contextsFromReduxStore.map((context: { id: string; title: string; content: string }) => (
+                <SelectItem value={NO_CONTEXT_VALUE}>No context</SelectItem>
+                {contexts.map((context) => (
                   <SelectItem key={context.id} value={context.id}>
                     {context.title}
                   </SelectItem>

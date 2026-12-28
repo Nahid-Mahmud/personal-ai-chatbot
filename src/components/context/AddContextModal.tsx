@@ -5,10 +5,14 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { addContext } from "@/redux/features/chatContextSlice";
-import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { getErrorMessage } from "@/redux/errors";
+import { useCreateContextMutation } from "@/redux/features/context/context.api";
+import { Loader2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
+
+const MAX_TITLE_LENGTH = 200;
+const MAX_CONTENT_LENGTH = 10000;
 
 interface AddContextModalProps {
   isOpen: boolean;
@@ -20,27 +24,7 @@ export function AddContextModal({ isOpen, onClose }: AddContextModalProps) {
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const dispatch = useDispatch();
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!title.trim()) {
-      setError("Title is required.");
-      return;
-    }
-
-    if (!content.trim()) {
-      setError("Context content is required.");
-      return;
-    }
-
-    dispatch(addContext({ title: title.trim(), content: content.trim() }));
-    toast.success("Context added successfully!");
-
-    resetForm();
-    onClose();
-  };
+  const [createContext, { isLoading }] = useCreateContextMutation();
 
   const resetForm = () => {
     setTitle("");
@@ -49,12 +33,48 @@ export function AddContextModal({ isOpen, onClose }: AddContextModalProps) {
   };
 
   const handleClose = () => {
+    if (isLoading) return;
     resetForm();
     onClose();
   };
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+
+    if (!trimmedTitle) {
+      setError("Title is required.");
+      return;
+    }
+    if (trimmedTitle.length > MAX_TITLE_LENGTH) {
+      setError(`Title must be ${MAX_TITLE_LENGTH} characters or fewer.`);
+      return;
+    }
+
+    if (!trimmedContent) {
+      setError("Context content is required.");
+      return;
+    }
+    if (trimmedContent.length > MAX_CONTENT_LENGTH) {
+      setError(`Context content must be ${MAX_CONTENT_LENGTH} characters or fewer.`);
+      return;
+    }
+
+    try {
+      await createContext({ title: trimmedTitle, content: trimmedContent }).unwrap();
+      toast.success("Context added successfully!");
+      resetForm();
+      onClose();
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to add context. Please try again."));
+    }
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="rounded-xl border-border bg-card sm:max-w-[520px]">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
@@ -74,6 +94,8 @@ export function AddContextModal({ isOpen, onClose }: AddContextModalProps) {
                 id="add-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                maxLength={MAX_TITLE_LENGTH}
+                disabled={isLoading}
                 placeholder="e.g., TypeScript API Reviewer"
                 className="w-full rounded-lg"
               />
@@ -85,6 +107,8 @@ export function AddContextModal({ isOpen, onClose }: AddContextModalProps) {
                 id="add-content"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
+                maxLength={MAX_CONTENT_LENGTH}
+                disabled={isLoading}
                 placeholder="Describe the role, constraints, and response style..."
                 className="min-h-[150px] max-h-[300px] w-full rounded-lg"
               />
@@ -95,13 +119,21 @@ export function AddContextModal({ isOpen, onClose }: AddContextModalProps) {
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={handleClose} className="cursor-pointer rounded-lg">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              disabled={isLoading}
+              className="cursor-pointer rounded-lg"
+            >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isLoading}
               className="cursor-pointer rounded-lg bg-accent-brand text-accent-brand-foreground hover:opacity-90"
             >
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               Add Context
             </Button>
           </DialogFooter>

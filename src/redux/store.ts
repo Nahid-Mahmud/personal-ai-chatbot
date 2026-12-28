@@ -137,7 +137,7 @@ const persistConfig = {
   key: "root",
   version: 4,
   storage: typeof window !== "undefined" && window.localStorage ? storage : noopStorage,
-  whitelist: ["model", "context", "chat"],
+  whitelist: ["model", "chat"],
   migrate: createMigrate(migrations, { debug: false }),
 };
 
