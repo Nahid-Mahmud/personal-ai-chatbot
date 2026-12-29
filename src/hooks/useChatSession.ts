@@ -2,9 +2,9 @@
 
 import { DEFAULT_MODEL_ID } from "@/data/models";
 import { buildApiMessages } from "@/lib/chatPayload";
-import { createAssistantStream } from "@/lib/createAssistantStream";
 import { hydrateMessageMedia } from "@/lib/hydrateMessageMedia";
 import { persistAttachments } from "@/lib/persistAttachments";
+import { useSendChatMessageMutation } from "@/redux/features/chat/chat.api";
 import { selectSelectedContext } from "@/redux/features/chatContextSlice";
 import { useGetContextsQuery } from "@/redux/features/context/context.api";
 import {
@@ -18,16 +18,12 @@ import {
 } from "@/redux/features/chatSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import type {
-  ChatApiMessage,
   ImageAttachment,
   Message,
   PdfAttachment,
   PendingImageAttachment,
   PendingPdfAttachment,
-  StreamChunk,
 } from "@/types/chat";
-import { callOpenRouter } from "@/utils/callOpenRouter";
-import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -37,9 +33,12 @@ const EMPTY_MESSAGES: Message[] = [];
 export function useChatSession(conversationId?: string) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const [isTyping, setIsTyping] = useState(false);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const [sendChatMessage, { isLoading: isSending }] = useSendChatMessageMutation();
+  const [isHydrating, setIsHydrating] = useState(false);
+  const activeRequestRef = useRef<{ abort: () => void; reset: () => void } | null>(null);
+  const requestSeqRef = useRef(0);
   const syncedConversationIdRef = useRef<string | undefined>(undefined);
+  const isTyping = isSending || isHydrating;
 
   const reasoningEnabled = useAppSelector((state) => state.model?.reasoningEnabled ?? false);
 
@@ -78,36 +77,23 @@ export function useChatSession(conversationId?: string) {
 
   useEffect(() => {
     return () => {
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
-      setIsTyping(false);
+      requestSeqRef.current += 1;
+      activeRequestRef.current?.abort();
+      activeRequestRef.current = null;
+      setIsHydrating(false);
     };
   }, [activeConversationId]);
 
   const stop = () => {
-    abortControllerRef.current?.abort();
+    requestSeqRef.current += 1;
+    activeRequestRef.current?.abort();
   };
 
   const syncUrlToConversation = (id?: string) => {
-    if (
-      !conversationId &&
-      id &&
-      typeof window !== "undefined" &&
-      window.location.pathname === "/chat"
-    ) {
+    if (!conversationId && id && typeof window !== "undefined" && window.location.pathname === "/chat") {
       // Update the URL without triggering a Next.js route transition that would unmount ChatInterface and abort the stream.
       window.history.replaceState(null, "", `/chat/${id}`);
     }
-  };
-
-  const callProvider = (
-    apiMessages: ChatApiMessage[],
-    onChunk: (chunk: StreamChunk) => void,
-    signal: AbortSignal
-  ) => {
-    return callOpenRouter(apiMessages, DEFAULT_MODEL_ID, onChunk, signal, {
-      reasoning: { enabled: reasoningEnabled },
-    });
   };
 
   const runModelRequest = async (params: {
@@ -117,48 +103,46 @@ export function useChatSession(conversationId?: string) {
     newPdfs: PendingPdfAttachment[];
   }) => {
     const { historyMessages, newContent, newImages, newPdfs } = params;
-    setIsTyping(true);
-
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-    const stream = createAssistantStream(dispatch);
+    const seq = ++requestSeqRef.current;
+    setIsHydrating(true);
 
     try {
-      const contextData = selectedContext
-        ? contexts.find((ctx) => ctx.id === selectedContext)
-        : undefined;
+      const contextData = selectedContext ? contexts.find((ctx) => ctx.id === selectedContext) : undefined;
 
       const apiMessages = await buildApiMessages({
         historyMessages,
         newContent,
         newImages,
         newPdfs,
-        systemContext: contextData?.content,
       });
 
-      if (abortController.signal.aborted) {
+      if (requestSeqRef.current !== seq) {
         return;
       }
 
-      const responseResult = await callProvider(apiMessages, stream.push, abortController.signal);
-      stream.finish(responseResult);
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        stream.finish();
-        return;
-      }
+      const request = sendChatMessage({
+        model: DEFAULT_MODEL_ID,
+        messages: apiMessages,
+        reasoning: { enabled: reasoningEnabled },
+        ...(contextData?.id ? { context_id: contextData.id } : {}),
+      });
+      activeRequestRef.current = request;
+      setIsHydrating(false);
 
-      const hasAttachments =
-        newImages.length > 0 ||
-        newPdfs.length > 0 ||
-        historyMessages.some((m) => (m.images?.length ?? 0) > 0 || (m.pdfs?.length ?? 0) > 0);
-      const errorText = getFriendlyErrorMessage(error, hasAttachments);
-      stream.fail(errorText);
-      console.warn("Chat request failed:", error);
+      try {
+        await request.unwrap();
+      } catch {
+        // Error formatting and stream.fail() are handled inside chatApi.sendChatMessage queryFn.
+      } finally {
+        if (activeRequestRef.current === request) {
+          activeRequestRef.current = null;
+        }
+        request.reset();
+      }
     } finally {
-      stream.finish();
-      abortControllerRef.current = null;
-      setIsTyping(false);
+      if (requestSeqRef.current === seq) {
+        setIsHydrating(false);
+      }
     }
   };
 
@@ -166,7 +150,7 @@ export function useChatSession(conversationId?: string) {
     userMessage: Message,
     historyMessages: Message[],
     pendingImages: PendingImageAttachment[],
-    pendingPdfs: PendingPdfAttachment[]
+    pendingPdfs: PendingPdfAttachment[],
   ) => {
     dispatch(addMessage(userMessage));
     syncUrlToConversation(activeConversation?.id ?? activeConversationId);
@@ -182,12 +166,12 @@ export function useChatSession(conversationId?: string) {
   const sendMessage = async (
     content: string,
     pendingImages: PendingImageAttachment[] = [],
-    pendingPdfs: PendingPdfAttachment[] = []
+    pendingPdfs: PendingPdfAttachment[] = [],
   ) => {
     if (
       (!content.trim() && pendingImages.length === 0 && pendingPdfs.length === 0) ||
       isTyping ||
-      abortControllerRef.current
+      activeRequestRef.current
     ) {
       return;
     }
@@ -226,7 +210,7 @@ export function useChatSession(conversationId?: string) {
   };
 
   const regenerate = async (assistantMessageId: string) => {
-    if (isTyping || abortControllerRef.current || !activeConversation) return;
+    if (isTyping || activeRequestRef.current || !activeConversation) return;
     const assistantIndex = messages.findIndex((m) => m.id === assistantMessageId);
     if (assistantIndex < 0) return;
 
@@ -241,13 +225,13 @@ export function useChatSession(conversationId?: string) {
 
     const precedingUser = messages[userIndex];
 
-    setIsTyping(true);
+    setIsHydrating(true);
     dispatch(
       truncateMessagesFrom({
         conversationId: activeConversation.id,
         messageId: assistantMessageId,
         inclusive: true,
-      })
+      }),
     );
 
     let images: PendingImageAttachment[] = [];
@@ -257,7 +241,7 @@ export function useChatSession(conversationId?: string) {
       images = hydrated.images;
       pdfs = hydrated.pdfs;
     } catch (error) {
-      setIsTyping(false);
+      setIsHydrating(false);
       toast.error("Failed to load message attachments for regeneration.");
       console.warn("Failed to hydrate message media:", error);
       return;
@@ -273,7 +257,7 @@ export function useChatSession(conversationId?: string) {
   };
 
   const editAndResend = async (userMessageId: string, nextContent: string) => {
-    if (isTyping || abortControllerRef.current || !activeConversation) return;
+    if (isTyping || activeRequestRef.current || !activeConversation) return;
     const userIndex = messages.findIndex((m) => m.id === userMessageId);
     if (userIndex < 0) return;
 
@@ -299,7 +283,7 @@ export function useChatSession(conversationId?: string) {
         conversationId: activeConversation.id,
         messageId: userMessageId,
         inclusive: true,
-      })
+      }),
     );
 
     const userMessage: Message = {
