@@ -35,9 +35,8 @@ export async function buildApiMessages(params: {
   newContent: string;
   newImages: PendingImageAttachment[];
   newPdfs?: PendingPdfAttachment[];
-  systemContext?: string;
 }): Promise<ChatApiMessage[]> {
-  const { historyMessages, newContent, newImages, newPdfs = [], systemContext } = params;
+  const { historyMessages, newContent, newImages, newPdfs = [] } = params;
 
   const userHistory = historyMessages.filter((message) => message.role === "user");
   const historicalMediaIds = userHistory.flatMap((message) => [
@@ -148,13 +147,6 @@ export async function buildApiMessages(params: {
   }
 
   const apiMessages: ChatApiMessage[] = [];
-
-  if (systemContext) {
-    apiMessages.push({
-      role: "system",
-      content: `Context information: ${systemContext}`,
-    });
-  }
 
   for (const turn of resolvedTurns) {
     const trimmedText = turn.text.trim();
