@@ -1,4 +1,4 @@
-import { axiosInstance } from "@/redux/axios";
+import { refreshSession } from "@/redux/axios";
 import { ChatApiMessage, StreamChunk } from "@/types/chat";
 
 export interface StreamResult {
@@ -67,7 +67,7 @@ export async function callOpenRouter(
     // Match axiosInstance behavior: try a single cookie refresh on 401.
     if (response.status === 401 && !signal?.aborted) {
       try {
-        await axiosInstance.post("/auth/refresh");
+        await refreshSession();
         response = await doFetch();
       } catch {
         // Leave original 401 response to surface below.
