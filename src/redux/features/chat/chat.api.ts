@@ -19,6 +19,19 @@ export type ChatApiError = {
   aborted?: boolean;
 };
 
+/** Matches backend `ChatTitleRequest` schema (`app/schemas/chat.py`). */
+export type GenerateTitlePayload = {
+  model: string;
+  user_message: string;
+  assistant_message?: string;
+  attachment_names?: string[];
+};
+
+/** Matches backend `ChatTitleResponse` schema (`app/schemas/chat.py`). */
+export type GenerateTitleResponse = {
+  title: string;
+};
+
 function payloadHasAttachments(messages: SendChatPayload["messages"]): boolean {
   return messages.some((msg) => Array.isArray(msg.content) && msg.content.some((part) => part.type !== "text"));
 }
@@ -70,8 +83,16 @@ export const chatApi = baseApi.injectEndpoints({
         }
       },
     }),
+
+    generateChatTitle: builder.mutation<GenerateTitleResponse, GenerateTitlePayload>({
+      query: (data) => ({
+        url: "/chat/title",
+        method: "POST",
+        data,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
 
-export const { useSendChatMessageMutation } = chatApi;
+export const { useSendChatMessageMutation, useGenerateChatTitleMutation } = chatApi;

@@ -1,5 +1,11 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { Conversation, ImageAttachment, Message, PdfAttachment } from "@/types/chat";
+import {
+  Conversation,
+  ConversationTitleSource,
+  ImageAttachment,
+  Message,
+  PdfAttachment,
+} from "@/types/chat";
 import type { RootState } from "@/redux/store";
 
 export interface ChatState {
@@ -35,6 +41,7 @@ export function createEmptyConversation(id?: string, timestamp?: number): Conver
   return {
     id: id ?? now.toString(),
     title: DEFAULT_CONVERSATION_TITLE,
+    titleSource: "default",
     messages: [],
     createdAt: now,
     updatedAt: now,
@@ -95,6 +102,32 @@ const chatSlice = createSlice({
           action.payload.images,
           action.payload.pdfs
         );
+        conversation.titleSource = "fallback";
+      }
+    },
+    renameConversation: (
+      state,
+      action: PayloadAction<{
+        id: string;
+        title: string;
+        source: ConversationTitleSource;
+        onlyIfAutoEligible?: boolean;
+      }>
+    ) => {
+      const conversation = state.conversations.find((c) => c.id === action.payload.id);
+      if (!conversation) return;
+      if (
+        action.payload.onlyIfAutoEligible &&
+        (conversation.titleSource === "auto" || conversation.titleSource === "manual")
+      ) {
+        return;
+      }
+      const nextTitle = action.payload.title.trim();
+      if (!nextTitle) return;
+      conversation.title = nextTitle;
+      conversation.titleSource = action.payload.source;
+      if (action.payload.source === "manual") {
+        conversation.updatedAt = Date.now();
       }
     },
     appendMessageContent: (state, action: PayloadAction<{ id: string; chunk: string }>) => {
@@ -168,6 +201,7 @@ export const {
   createConversation,
   selectConversation,
   deleteConversation,
+  renameConversation,
   addMessage,
   appendMessageContent,
   appendMessageReasoning,

@@ -4,12 +4,16 @@ import { DEFAULT_MODEL_ID } from "@/data/models";
 import { buildApiMessages } from "@/lib/chatPayload";
 import { hydrateMessageMedia } from "@/lib/hydrateMessageMedia";
 import { persistAttachments } from "@/lib/persistAttachments";
-import { useSendChatMessageMutation } from "@/redux/features/chat/chat.api";
+import {
+  useGenerateChatTitleMutation,
+  useSendChatMessageMutation,
+} from "@/redux/features/chat/chat.api";
 import { selectSelectedContext } from "@/redux/features/chatContextSlice";
 import { useGetContextsQuery } from "@/redux/features/context/context.api";
 import {
   addMessage,
   createConversation,
+  renameConversation,
   selectActiveConversation,
   selectActiveConversationId,
   selectConversation,
@@ -34,6 +38,7 @@ export function useChatSession(conversationId?: string) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [sendChatMessage, { isLoading: isSending }] = useSendChatMessageMutation();
+  const [generateChatTitle] = useGenerateChatTitleMutation();
   const [isHydrating, setIsHydrating] = useState(false);
   const activeRequestRef = useRef<{ abort: () => void; reset: () => void } | null>(null);
   const requestSeqRef = useRef(0);
@@ -97,14 +102,25 @@ export function useChatSession(conversationId?: string) {
   };
 
   const runModelRequest = async (params: {
+    targetConversationId?: string;
     historyMessages: Message[];
     newContent: string;
     newImages: PendingImageAttachment[];
     newPdfs: PendingPdfAttachment[];
   }) => {
-    const { historyMessages, newContent, newImages, newPdfs } = params;
+    const { targetConversationId, historyMessages, newContent, newImages, newPdfs } = params;
     const seq = ++requestSeqRef.current;
     setIsHydrating(true);
+
+    const targetConversation = targetConversationId
+      ? conversations.find((c) => c.id === targetConversationId)
+      : activeConversation;
+    const resolvedConversationId = targetConversation?.id ?? targetConversationId;
+    const shouldGenerateTitle =
+      Boolean(resolvedConversationId) &&
+      historyMessages.length === 0 &&
+      targetConversation?.titleSource !== "auto" &&
+      targetConversation?.titleSource !== "manual";
 
     try {
       const contextData = selectedContext ? contexts.find((ctx) => ctx.id === selectedContext) : undefined;
@@ -130,7 +146,32 @@ export function useChatSession(conversationId?: string) {
       setIsHydrating(false);
 
       try {
-        await request.unwrap();
+        const result = await request.unwrap();
+        if (shouldGenerateTitle && resolvedConversationId && result.content.trim()) {
+          void generateChatTitle({
+            model: DEFAULT_MODEL_ID,
+            user_message: newContent.slice(0, 1500),
+            assistant_message: result.content.slice(0, 1000),
+            attachment_names: [
+              ...newImages.map((img) => img.name),
+              ...newPdfs.map((pdf) => pdf.name),
+            ],
+          })
+            .unwrap()
+            .then(({ title }) => {
+              dispatch(
+                renameConversation({
+                  id: resolvedConversationId,
+                  title,
+                  source: "auto",
+                  onlyIfAutoEligible: true,
+                })
+              );
+            })
+            .catch(() => {
+              // Non-critical: keep the existing fallback title.
+            });
+        }
       } catch {
         // Error formatting and stream.fail() are handled inside chatApi.sendChatMessage queryFn.
       } finally {
@@ -152,10 +193,12 @@ export function useChatSession(conversationId?: string) {
     pendingImages: PendingImageAttachment[],
     pendingPdfs: PendingPdfAttachment[],
   ) => {
+    const targetConversationId = activeConversation?.id ?? activeConversationId;
     dispatch(addMessage(userMessage));
-    syncUrlToConversation(activeConversation?.id ?? activeConversationId);
+    syncUrlToConversation(targetConversationId);
 
     await runModelRequest({
+      targetConversationId,
       historyMessages,
       newContent: userMessage.content,
       newImages: pendingImages,
@@ -249,6 +292,7 @@ export function useChatSession(conversationId?: string) {
 
     // Slice from the pre-truncate messages array because the Redux state update is not reflected in this closure's snapshot.
     await runModelRequest({
+      targetConversationId: activeConversation.id,
       historyMessages: messages.slice(0, userIndex),
       newContent: precedingUser.content,
       newImages: images,
