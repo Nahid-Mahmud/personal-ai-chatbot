@@ -89,22 +89,37 @@ export async function callOpenRouter(
     let fullContent = "";
     let fullReasoning = "";
 
+    let streamError: OpenRouterError | null = null;
+
     const processLine = (line: string) => {
       const trimmed = line.trim();
       if (!trimmed) return;
+      let parsed: Record<string, unknown>;
       try {
-        const parsed = JSON.parse(trimmed) as Partial<StreamChunk>;
-        if ((parsed.type === "reasoning" || parsed.type === "content") && typeof parsed.text === "string") {
-          const chunk: StreamChunk = { type: parsed.type, text: parsed.text };
-          if (chunk.type === "reasoning") {
-            fullReasoning += chunk.text;
-          } else {
-            fullContent += chunk.text;
-          }
-          onChunk?.(chunk);
-        }
+        parsed = JSON.parse(trimmed) as Record<string, unknown>;
       } catch {
         // Ignore incomplete NDJSON lines
+        return;
+      }
+
+      if (parsed.type === "error") {
+        const message =
+          typeof parsed.error === "string" && parsed.error
+            ? parsed.error
+            : "The AI provider aborted the response.";
+        const status = typeof parsed.status === "number" ? parsed.status : 502;
+        streamError = new OpenRouterError(message, status);
+        return;
+      }
+
+      if ((parsed.type === "reasoning" || parsed.type === "content") && typeof parsed.text === "string") {
+        const chunk: StreamChunk = { type: parsed.type, text: parsed.text };
+        if (chunk.type === "reasoning") {
+          fullReasoning += chunk.text;
+        } else {
+          fullContent += chunk.text;
+        }
+        onChunk?.(chunk);
       }
     };
 
@@ -119,12 +134,18 @@ export async function callOpenRouter(
 
         for (const line of lines) {
           processLine(line);
+          if (streamError) {
+            throw streamError;
+          }
         }
       }
 
       buffer += decoder.decode();
       if (buffer.trim()) {
         processLine(buffer);
+        if (streamError) {
+          throw streamError;
+        }
       }
     } finally {
       reader.releaseLock();
