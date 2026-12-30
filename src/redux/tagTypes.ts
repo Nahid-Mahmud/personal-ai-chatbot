@@ -1,1 +1,1 @@
-export const tagTypes = ["User", "Conversation", "Context", "AdminUser", "FeatureFlag"] as const;
+export const tagTypes = ["User", "Conversation", "Context", "AdminUser", "FeatureFlag", "Notebook", "NotebookSource"] as const;

@@ -5,7 +5,8 @@ import {
   finalizeMessageReasoning,
 } from "@/redux/features/chatSlice";
 import type { AppDispatch } from "@/redux/store";
-import type { StreamChunk } from "@/types/chat";
+import type { Message, StreamChunk } from "@/types/chat";
+import type { UnknownAction } from "@reduxjs/toolkit";
 
 export interface AssistantStream {
   push: (chunk: StreamChunk) => void;
@@ -13,7 +14,24 @@ export interface AssistantStream {
   fail: (errorText: string) => void;
 }
 
-export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
+interface AssistantStreamActions {
+  addMessage: (message: Message) => UnknownAction;
+  appendMessageContent: (payload: { id: string; chunk: string }) => UnknownAction;
+  appendMessageReasoning: (payload: { id: string; chunk: string }) => UnknownAction;
+  finalizeMessageReasoning: (payload: { id: string; durationMs?: number }) => UnknownAction;
+}
+
+const chatActions: AssistantStreamActions = {
+  addMessage,
+  appendMessageContent,
+  appendMessageReasoning,
+  finalizeMessageReasoning,
+};
+
+export function createAssistantStream(
+  dispatch: AppDispatch,
+  actions: AssistantStreamActions = chatActions,
+): AssistantStream {
   const assistantId = crypto.randomUUID();
   let hasCreatedAssistantMessage = false;
   let pendingReasoning = "";
@@ -33,7 +51,7 @@ export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
     if (hasCreatedAssistantMessage && reasoningStartedAt !== null && !reasoningFinalized) {
       reasoningFinalized = true;
       dispatch(
-        finalizeMessageReasoning({
+        actions.finalizeMessageReasoning({
           id: assistantId,
           durationMs: Date.now() - reasoningStartedAt,
         })
@@ -53,7 +71,7 @@ export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
     if (!hasCreatedAssistantMessage) {
       hasCreatedAssistantMessage = true;
       dispatch(
-        addMessage({
+        actions.addMessage({
           id: assistantId,
           role: "assistant",
           content: toContent,
@@ -66,11 +84,11 @@ export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
     }
 
     if (toReasoning) {
-      dispatch(appendMessageReasoning({ id: assistantId, chunk: toReasoning }));
+      dispatch(actions.appendMessageReasoning({ id: assistantId, chunk: toReasoning }));
     }
     if (toContent) {
       finalizeReasoningIfNeeded();
-      dispatch(appendMessageContent({ id: assistantId, chunk: toContent }));
+      dispatch(actions.appendMessageContent({ id: assistantId, chunk: toContent }));
     }
   };
 
@@ -102,7 +120,7 @@ export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
     if (!hasCreatedAssistantMessage && result && (result.content || result.reasoning)) {
       hasCreatedAssistantMessage = true;
       dispatch(
-        addMessage({
+        actions.addMessage({
           id: assistantId,
           role: "assistant",
           content: result.content,
@@ -119,10 +137,10 @@ export function createAssistantStream(dispatch: AppDispatch): AssistantStream {
     finalizeReasoningIfNeeded();
 
     if (hasCreatedAssistantMessage) {
-      dispatch(appendMessageContent({ id: assistantId, chunk: `\n\n_${errorText}_` }));
+      dispatch(actions.appendMessageContent({ id: assistantId, chunk: `\n\n_${errorText}_` }));
     } else {
       dispatch(
-        addMessage({
+        actions.addMessage({
           id: crypto.randomUUID(),
           role: "assistant",
           content: errorText,

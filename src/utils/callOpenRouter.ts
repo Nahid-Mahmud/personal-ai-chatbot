@@ -1,5 +1,6 @@
 import { refreshSession } from "@/redux/axios";
 import { ChatApiMessage, StreamChunk } from "@/types/chat";
+import type { Citation } from "@/types/notebook";
 
 export interface StreamResult {
   content: string;
@@ -11,25 +12,36 @@ export interface OpenRouterRequestOptions {
   contextId?: string;
 }
 
+interface StreamChatEndpointOptions {
+  path: string;
+  body: Record<string, unknown>;
+  onChunk?: (chunk: StreamChunk) => void;
+  onSources?: (sources: Citation[]) => void;
+  signal?: AbortSignal;
+}
+
 /**
- * Error thrown by callOpenRouter with an optional HTTP status code from the chat endpoint.
+ * Error thrown by the streaming chat endpoints with an optional HTTP status code.
+ * `detail` is set only when the backend rejected the request with a FastAPI `detail` string.
  */
 export class OpenRouterError extends Error {
   readonly status?: number;
+  readonly detail?: string;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, detail?: string) {
     super(message);
     this.name = "OpenRouterError";
     this.status = status;
+    this.detail = detail;
   }
 }
 
-function getChatEndpointUrl(): string {
+function getEndpointUrl(path: string): string {
   const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, "");
   if (!baseUrl) {
     throw new OpenRouterError("NEXT_PUBLIC_BACKEND_URL is not configured.");
   }
-  return `${baseUrl}/chat`;
+  return `${baseUrl}${path}`;
 }
 
 /**
@@ -42,13 +54,31 @@ export async function callOpenRouter(
   signal?: AbortSignal,
   options?: OpenRouterRequestOptions,
 ): Promise<StreamResult> {
-  const endpointUrl = getChatEndpointUrl();
-  const payload = JSON.stringify({
-    model,
-    messages,
-    ...(options?.reasoning ? { reasoning: options.reasoning } : {}),
-    ...(options?.contextId ? { context_id: options.contextId } : {}),
+  return streamChatEndpoint({
+    path: "/chat",
+    body: {
+      model,
+      messages,
+      ...(options?.reasoning ? { reasoning: options.reasoning } : {}),
+      ...(options?.contextId ? { context_id: options.contextId } : {}),
+    },
+    onChunk,
+    signal,
   });
+}
+
+/**
+ * Posts to a backend endpoint that answers with the NDJSON chat stream and returns the full text.
+ */
+export async function streamChatEndpoint({
+  path,
+  body,
+  onChunk,
+  onSources,
+  signal,
+}: StreamChatEndpointOptions): Promise<StreamResult> {
+  const endpointUrl = getEndpointUrl(path);
+  const payload = JSON.stringify(body);
 
   const doFetch = () =>
     fetch(endpointUrl, {
@@ -75,8 +105,13 @@ export async function callOpenRouter(
     }
 
     if (!response.ok) {
-      const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      throw new OpenRouterError(data?.error || `Request failed with status ${response.status}`, response.status);
+      const data = (await response.json().catch(() => null)) as { error?: string; detail?: unknown } | null;
+      const detail = typeof data?.detail === "string" ? data.detail : undefined;
+      throw new OpenRouterError(
+        data?.error || detail || `Request failed with status ${response.status}`,
+        response.status,
+        detail,
+      );
     }
 
     if (!response.body) {
@@ -109,6 +144,11 @@ export async function callOpenRouter(
             : "The AI provider aborted the response.";
         const status = typeof parsed.status === "number" ? parsed.status : 502;
         streamError = new OpenRouterError(message, status);
+        return;
+      }
+
+      if (parsed.type === "sources" && Array.isArray(parsed.sources)) {
+        onSources?.(parsed.sources as Citation[]);
         return;
       }
 
