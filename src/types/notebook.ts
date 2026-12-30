@@ -20,6 +20,8 @@ export interface NotebookSource {
   language_code: string | null;
   status: SourceStatus;
   error_message: string | null;
+  /** Whether questions use this video. The backend selects each one when it becomes ready, 10 at most. */
+  is_selected: boolean;
   created_at: string;
   updated_at: string;
 }

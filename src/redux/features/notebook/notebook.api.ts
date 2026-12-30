@@ -36,6 +36,11 @@ export type NotebookSourceArg = {
   sourceId: string;
 };
 
+/** Matches backend `SourceUpdate` schema (`app/schemas/notebook.py`). */
+export type UpdateNotebookSourcePayload = NotebookSourceArg & {
+  is_selected: boolean;
+};
+
 /** Matches backend `NotebookChatRequest` schema (`app/schemas/notebook.py`). */
 export type AskNotebookPayload = {
   notebookId: string;
@@ -149,6 +154,29 @@ export const notebookApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { notebookId }) => [sourceListTag(notebookId)],
     }),
 
+    updateNotebookSource: builder.mutation<NotebookSource, UpdateNotebookSourcePayload>({
+      query: ({ notebookId, sourceId, ...data }) => ({
+        url: `/notebooks/${notebookId}/sources/${sourceId}`,
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: (_result, _error, { notebookId }) => [sourceListTag(notebookId)],
+      // Shows the tick at once instead of after the request.
+      async onQueryStarted({ notebookId, sourceId, is_selected }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          notebookApi.util.updateQueryData("getNotebookSources", notebookId, (sources) => {
+            const source = sources.find(({ id }) => id === sourceId);
+            if (source) source.is_selected = is_selected;
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
+    }),
+
     retryNotebookSource: builder.mutation<NotebookSource, NotebookSourceArg>({
       query: ({ notebookId, sourceId }) => ({
         url: `/notebooks/${notebookId}/sources/${sourceId}/retry`,
@@ -235,6 +263,7 @@ export const {
   useGetNotebookSourcesQuery,
   useGetNotebookSourceQuery,
   useAddNotebookSourceMutation,
+  useUpdateNotebookSourceMutation,
   useRetryNotebookSourceMutation,
   useDeleteNotebookSourceMutation,
   useAskNotebookMutation,

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { toggleReasoning } from "@/redux/features/chatModelSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import type { NotebookSource } from "@/types/notebook";
-import { ArrowUp, Brain, Square } from "lucide-react";
+import { ArrowUp, Brain, Square, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 const MAX_INPUT_HEIGHT_PX = 144;
@@ -22,7 +22,7 @@ function getPlaceholder(sources: NotebookSource[] | undefined, selectedCount: nu
   if (selectedCount > 0) return `Ask about ${selectedCount} ${selectedCount === 1 ? "video" : "videos"}…`;
   if (!sources) return "Loading videos…";
   if (sources.length === 0) return "Add a video to start asking";
-  if (sources.some((source) => source.status === "ready")) return "Tick a video to ask about it";
+  if (sources.some((source) => source.status === "ready")) return "Select at least one video to ask";
   if (sources.every((source) => source.status === "failed")) return "No video could be read. Retry or add another";
   return "You can ask once a video is ready";
 }
@@ -41,6 +41,7 @@ export function NotebookChatInput({
   const canAsk = selectedCount > 0;
   const canSend = canAsk && !isTyping && question.trim().length > 0;
   const placeholder = getPlaceholder(sources, selectedCount);
+  const showWarning = Boolean(sources) && !canAsk && !isTyping && question.trim().length > 0;
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -79,6 +80,17 @@ export function NotebookChatInput({
             className="max-h-36 min-h-10 resize-none border-0 bg-transparent px-1 py-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           <div className="mt-2 flex items-center justify-end gap-2">
+            <p
+              role="status"
+              className="mr-auto flex min-w-0 items-center gap-1.5 px-1 text-xs font-medium text-amber-700 dark:text-amber-400"
+            >
+              {showWarning && (
+                <>
+                  <TriangleAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  {placeholder}
+                </>
+              )}
+            </p>
             <button
               type="button"
               onClick={() => dispatch(toggleReasoning())}
@@ -120,7 +132,7 @@ export function NotebookChatInput({
           </div>
         </div>
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-          {canAsk || !question ? "Enter to send, Shift+Enter for new line" : placeholder}
+          Enter to send, Shift+Enter for new line
         </p>
       </form>
     </div>

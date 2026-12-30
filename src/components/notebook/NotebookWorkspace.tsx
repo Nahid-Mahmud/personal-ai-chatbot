@@ -9,7 +9,10 @@ import { useNotebookSources } from "@/hooks/useNotebookSources";
 import { useSourceSelection } from "@/hooks/useSourceSelection";
 import { getErrorMessage, getErrorStatus } from "@/redux/errors";
 import { useGetNotebookQuery } from "@/redux/features/notebook/notebook.api";
-import { ArrowLeft, Eraser, ListVideo, RefreshCw } from "lucide-react";
+import { toggleVideosPanel } from "@/redux/features/layoutSlice";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { cn } from "@/lib/utils";
+import { ArrowLeft, ListVideo, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,8 +22,10 @@ import { SourcesPanel } from "./SourcesPanel";
 
 export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const isVideosPanelCollapsed = useAppSelector((state) => state.layout.isVideosPanelCollapsed);
   const [isVideosOpen, setIsVideosOpen] = useState(false);
-  const [isClearOpen, setIsClearOpen] = useState(false);
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false);
   const { data: notebook, error, refetch } = useGetNotebookQuery(notebookId);
   const sources = useNotebookSources(notebookId);
   const { selectedIds, toggle } = useSourceSelection(sources.data);
@@ -62,9 +67,9 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
     );
   }
 
-  const handleClearConfirm = () => {
+  const handleNewChatConfirm = () => {
     clear();
-    setIsClearOpen(false);
+    setIsNewChatOpen(false);
   };
 
   const videosPanel = (
@@ -98,15 +103,16 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => setIsClearOpen(true)}
+          variant="outline"
+          size="sm"
+          onClick={() => setIsNewChatOpen(true)}
           disabled={isTyping || messages.length === 0}
-          aria-label="Clear chat"
-          title="Clear chat"
-          className="h-8 w-8 cursor-pointer rounded-lg"
+          aria-label="New chat"
+          title="New chat"
+          className="cursor-pointer rounded-lg"
         >
-          <Eraser className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <Plus strokeWidth={1.75} />
+          <span className="hidden sm:inline">New chat</span>
         </Button>
         <NotebookActions notebook={notebook} onDeleted={() => router.replace("/notebooks")} />
       </div>
@@ -114,9 +120,34 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label="Videos"
-          className="hidden w-72 shrink-0 flex-col border-r border-border lg:flex xl:w-80"
+          className={cn(
+            "relative hidden shrink-0 flex-col border-r border-border lg:flex",
+            isVideosPanelCollapsed ? "w-12" : "w-72 xl:w-80"
+          )}
         >
-          {videosPanel}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => dispatch(toggleVideosPanel())}
+            aria-label="Videos panel"
+            aria-expanded={!isVideosPanelCollapsed}
+            aria-controls="notebook-videos"
+            title={isVideosPanelCollapsed ? "Show videos" : "Hide videos"}
+            className="absolute top-2.5 right-2 z-10 h-8 w-8 cursor-pointer rounded-lg"
+          >
+            {isVideosPanelCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} />
+            )}
+          </Button>
+          <div
+            id="notebook-videos"
+            className={cn("min-h-0 flex-1 flex-col", isVideosPanelCollapsed ? "hidden" : "flex")}
+          >
+            {videosPanel}
+          </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <ChatMessages
@@ -142,10 +173,10 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
       </div>
 
       <DeleteConfirmationModal
-        isOpen={isClearOpen}
-        onClose={() => setIsClearOpen(false)}
-        onConfirm={handleClearConfirm}
-        heading="Clear Chat"
+        isOpen={isNewChatOpen}
+        onClose={() => setIsNewChatOpen(false)}
+        onConfirm={handleNewChatConfirm}
+        heading="Start New Chat"
         title={`Chat in ${notebook.title}`}
       />
 

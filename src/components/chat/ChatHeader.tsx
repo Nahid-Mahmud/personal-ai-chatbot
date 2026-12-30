@@ -6,11 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DEFAULT_MODEL_ID } from "@/data/models";
 import { clearSelectedContext, selectContext, selectSelectedContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
+import { toggleSidebar } from "@/redux/features/layoutSlice";
 import { useGetContextsQuery } from "@/redux/features/context/context.api";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { RootState } from "@/redux/store";
 import { Conversation } from "@/types/chat";
-import { Download, Github, Linkedin, Menu } from "lucide-react";
+import { Download, Github, Linkedin, Menu, PanelLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -70,6 +71,7 @@ export function ChatHeader() {
   });
 
   const dispatch = useAppDispatch();
+  const isSidebarCollapsed = useAppSelector((state) => state.layout.isSidebarCollapsed);
 
   useEffect(() => {
     setMounted(true);
@@ -146,16 +148,31 @@ export function ChatHeader() {
       <div className="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           {appShell && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={appShell.openMobileMenu}
-              aria-label="Open navigation menu"
-              className="h-9 w-9 shrink-0 rounded-lg lg:hidden"
-            >
-              <Menu className="h-4 w-4" strokeWidth={1.75} />
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={appShell.openMobileMenu}
+                aria-label="Open navigation menu"
+                className="h-9 w-9 shrink-0 rounded-lg lg:hidden"
+              >
+                <Menu className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => dispatch(toggleSidebar())}
+                aria-label="Sidebar"
+                aria-expanded={!isSidebarCollapsed}
+                aria-controls="app-sidebar"
+                title={isSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+                className="hidden h-9 w-9 shrink-0 cursor-pointer rounded-lg lg:inline-flex"
+              >
+                <PanelLeft className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
+            </>
           )}
 
           {showChatControls && (
