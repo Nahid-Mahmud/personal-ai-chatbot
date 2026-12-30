@@ -16,6 +16,7 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  NotebookText,
   Pencil,
   Plus,
   Search,
@@ -162,6 +163,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
             icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />}
             label="Contexts"
             url="/contexts"
+          />
+          <NavItem
+            icon={<NotebookText className="h-4 w-4" strokeWidth={1.75} />}
+            label="Notebooks"
+            url="/notebooks"
           />
           {mounted && currentUser?.role === "admin" && (
             <NavItem

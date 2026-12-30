@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { CitationList } from "@/components/notebook/CitationList";
+import { getCitedSources, remarkCitations } from "@/lib/remarkCitations";
 import { cn } from "@/lib/utils";
-import { Message } from "@/types/chat";
+import type { NotebookMessage } from "@/types/notebook";
 import {
   AlertCircle,
   Brain,
@@ -15,8 +17,8 @@ import {
   Terminal,
   User,
 } from "lucide-react";
-import { memo, useEffect, useId, useRef, useState } from "react";
-import Markdown, { Components } from "react-markdown";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import Markdown, { Components, Options } from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { toast } from "react-toastify";
@@ -30,7 +32,7 @@ import { MessagePdfCard } from "./MessagePdfCard";
 import { MermaidDiagram } from "./MermaidDiagram";
 
 interface ChatMessageItemProps {
-  message: Message;
+  message: NotebookMessage;
   isTyping?: boolean;
   isLastMessage?: boolean;
   onRegenerate?: (messageId: string) => void;
@@ -318,6 +320,8 @@ function MarkdownCodeBlock({
   );
 }
 
+const REMARK_PLUGINS: Options["remarkPlugins"] = [remarkGfm, remarkMath];
+
 const MARKDOWN_COMPONENTS: Components = {
   code(props) {
     const { children, className, ...rest } = props;
@@ -460,6 +464,14 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(message.content);
+  const { citations } = message;
+  const remarkPlugins = useMemo<Options["remarkPlugins"]>(
+    () =>
+      citations?.length
+        ? [remarkGfm, remarkMath, [remarkCitations, citations]]
+        : REMARK_PLUGINS,
+    [citations]
+  );
   const parsedContent = isUser
     ? { reasoningBlocks: [], answer: message.content }
     : parseAssistantContent(message.content);
@@ -482,6 +494,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
 
   const answer = parsedContent.answer;
   const hasAnswer = answer.length > 0;
+  const citedSources = citations && !isStreamingMessage ? getCitedSources(answer, citations) : [];
   const hasStreamingReasoning = reasoningBlocks.some((block) => block.isStreaming);
 
   useEffect(() => {
@@ -641,7 +654,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
             {hasAnswer && (
               <div className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed text-foreground">
                 <Markdown
-                  remarkPlugins={[remarkGfm, remarkMath]}
+                  remarkPlugins={remarkPlugins}
                   rehypePlugins={[rehypeKatex]}
                   components={MARKDOWN_COMPONENTS}
                 >
@@ -649,6 +662,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                 </Markdown>
               </div>
             )}
+
+            {citedSources.length > 0 && <CitationList citations={citedSources} />}
 
             {!isStreamingMessage && (hasAnswer || (onRegenerate && !isTyping)) && (
               <div className="flex items-center gap-2 pt-1">

@@ -17,6 +17,7 @@ interface DeleteConfirmationModalProps {
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   title: string;
+  heading?: string;
   isLoading?: boolean;
   error?: string | null;
 }
@@ -26,6 +27,7 @@ export const DeleteConfirmationModal = ({
   onClose,
   onConfirm,
   title,
+  heading = "Delete Context",
   isLoading = false,
   error = null,
 }: DeleteConfirmationModalProps) => {
@@ -43,7 +45,7 @@ export const DeleteConfirmationModal = ({
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
               <Trash2 className="h-4 w-4" strokeWidth={1.75} />
             </span>
-            Delete Context
+            {heading}
           </DialogTitle>
           <DialogDescription className="pt-1 text-sm text-muted-foreground">
             Are you sure you want to delete &quot;{title}&quot;? This action cannot be undone.

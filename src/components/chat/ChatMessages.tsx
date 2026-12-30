@@ -1,14 +1,16 @@
 "use client";
 
-import { Message } from "@/types/chat";
-import { useEffect, useRef, useState } from "react";
+import type { NotebookMessage } from "@/types/notebook";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChatMessageItem } from "./ChatMessageItem";
 
 interface ChatMessagesProps {
-  messages: Message[];
+  messages: NotebookMessage[];
   isTyping: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
+  /** Shown instead of the greeting when there are no messages. */
+  emptyState?: ReactNode;
 }
 
 const GREETING_MESSAGES = [
@@ -26,6 +28,7 @@ export function ChatMessages({
   isTyping,
   onRegenerate,
   onEditAndResend,
+  emptyState,
 }: ChatMessagesProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isPinnedToBottomRef = useRef(true);
@@ -93,7 +96,9 @@ export function ChatMessages({
           />
         ))}
 
-        {messages.length === 0 && !isTyping && greeting && (
+        {messages.length === 0 && !isTyping && emptyState}
+
+        {messages.length === 0 && !isTyping && !emptyState && greeting && (
           <p className="text-center text-2xl font-normal tracking-tight text-foreground">
             {greeting}
           </p>

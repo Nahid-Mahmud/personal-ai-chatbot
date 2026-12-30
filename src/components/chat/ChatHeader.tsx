@@ -12,6 +12,7 @@ import { RootState } from "@/redux/store";
 import { Conversation } from "@/types/chat";
 import { Download, Github, Linkedin, Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { AddContextModal } from "../context/AddContextModal";
@@ -51,6 +52,9 @@ export function ChatHeader() {
   const [mounted, setMounted] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const appShell = useAppShell();
+  const pathname = usePathname();
+  // Notebook chat ignores contexts, and Export would download an unrelated chat.
+  const showChatControls = pathname !== "/notebooks" && !pathname.startsWith("/notebooks/");
 
   const selectedModelFromReduxStore = useSelector((state: RootState) => state.model.model);
   const {
@@ -154,82 +158,86 @@ export function ChatHeader() {
             </Button>
           )}
 
-          <div className="flex w-full items-center gap-1.5 sm:w-auto">
-            <Select
-              disabled={!mounted || isContextsLoading}
-              value={activeContextValue}
-              onValueChange={handleContextChange}
-            >
-              <SelectTrigger className="h-9 w-full rounded-lg sm:w-[190px]" aria-label="Select conversation context">
-                <SelectValue placeholder="No context" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CONTEXT_VALUE}>No context</SelectItem>
-                {contexts.map((context) => (
-                  <SelectItem key={context.id} value={context.id}>
-                    {context.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {showChatControls && (
+            <div className="flex w-full items-center gap-1.5 sm:w-auto">
+              <Select
+                disabled={!mounted || isContextsLoading}
+                value={activeContextValue}
+                onValueChange={handleContextChange}
+              >
+                <SelectTrigger className="h-9 w-full rounded-lg sm:w-[190px]" aria-label="Select conversation context">
+                  <SelectValue placeholder="No context" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_CONTEXT_VALUE}>No context</SelectItem>
+                  {contexts.map((context) => (
+                    <SelectItem key={context.id} value={context.id}>
+                      {context.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-            {/* <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsAddContextModalOpen(true)}
-              aria-label="Add new context"
-              title="Add new context"
-              className="h-9 w-9 shrink-0 rounded-lg transition-transform hover:bg-accent active:scale-[0.98]"
-            >
-              <PlusCircle className="h-4 w-4" strokeWidth={1.75} />
-            </Button> */}
-          </div>
+              {/* <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAddContextModalOpen(true)}
+                aria-label="Add new context"
+                title="Add new context"
+                className="h-9 w-9 shrink-0 rounded-lg transition-transform hover:bg-accent active:scale-[0.98]"
+              >
+                <PlusCircle className="h-4 w-4" strokeWidth={1.75} />
+              </Button> */}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
-          <div ref={exportMenuRef} className="relative">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!mounted || !activeConversation}
-              onClick={() => setIsExportMenuOpen((prev) => !prev)}
-              aria-expanded={isExportMenuOpen}
-              aria-haspopup="menu"
-              aria-label="Export conversation"
-              title="Export conversation"
-              className="h-9 gap-1.5 rounded-lg px-2.5 text-xs"
-            >
-              <Download className="h-4 w-4" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-            {isExportMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 z-30 mt-1.5 w-44 rounded-lg border border-border bg-card p-1 shadow-md"
+          {showChatControls && (
+            <div ref={exportMenuRef} className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!mounted || !activeConversation}
+                onClick={() => setIsExportMenuOpen((prev) => !prev)}
+                aria-expanded={isExportMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Export conversation"
+                title="Export conversation"
+                className="h-9 gap-1.5 rounded-lg px-2.5 text-xs"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleExport("md")}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
+                <Download className="h-4 w-4" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Export</span>
+              </Button>
+              {isExportMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-30 mt-1.5 w-44 rounded-lg border border-border bg-card p-1 shadow-md"
                 >
-                  <span>Markdown</span>
-                  <span className="font-mono text-muted-foreground">.md</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleExport("json")}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
-                >
-                  <span>JSON</span>
-                  <span className="font-mono text-muted-foreground">.json</span>
-                </button>
-              </div>
-            )}
-          </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleExport("md")}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
+                  >
+                    <span>Markdown</span>
+                    <span className="font-mono text-muted-foreground">.md</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleExport("json")}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent"
+                  >
+                    <span>JSON</span>
+                    <span className="font-mono text-muted-foreground">.json</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           <Link
             target="_blank"
             href="https://www.linkedin.com/in/md-nahid-mahmud/"
