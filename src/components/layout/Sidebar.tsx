@@ -19,6 +19,7 @@ import {
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   X,
@@ -162,6 +163,13 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
             label="Contexts"
             url="/contexts"
           />
+          {mounted && currentUser?.role === "admin" && (
+            <NavItem
+              icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.75} />}
+              label="Admin"
+              url="/admin"
+            />
+          )}
         </nav>
       </div>
 

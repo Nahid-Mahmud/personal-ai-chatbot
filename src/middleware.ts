@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const privatePaths = ["/chat", "/contexts"];
+const privatePaths = ["/chat", "/contexts", "/admin"];
 
 /**
  * Sends guests from private pages to the login page.

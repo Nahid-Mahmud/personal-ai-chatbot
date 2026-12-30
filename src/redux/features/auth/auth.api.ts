@@ -8,6 +8,7 @@ export type AuthUser = {
   avatar_url: string | null;
   email_verified: boolean;
   is_active: boolean;
+  role: "user" | "admin";
 };
 
 /** Matches backend `RegisterRequest` schema (`app/schemas/auth.py`). */
