@@ -3,15 +3,14 @@
 import { AddContextModal } from "@/components/context/AddContextModal";
 import ContextCard from "@/components/context/ContextCard";
 import { Button } from "@/components/ui/button";
-import { RootState } from "@/redux/store";
-import { Plus } from "lucide-react";
+import { getErrorMessage } from "@/redux/errors";
+import { useGetContextsQuery } from "@/redux/features/context/context.api";
+import { Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { useSelector } from "react-redux";
 
 function Contexts() {
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const contexts = useSelector((state: RootState) => state?.context?.contexts) ?? [];
-  const customCount = contexts.filter((ctx: { id: string }) => ctx.id !== "1").length;
+  const { data: contexts = [], isLoading, isError, error, refetch } = useGetContextsQuery();
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -20,9 +19,11 @@ function Contexts() {
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">Contexts</h1>
-              <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                {contexts.length}
-              </span>
+              {!isLoading && !isError && (
+                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                  {contexts.length}
+                </span>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               System instructions prepended when chatting with any model.
@@ -39,20 +40,51 @@ function Contexts() {
           </Button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {contexts.map((context: { id: string; title: string; content: string }) => (
-            <ContextCard
-              key={context.id}
-              id={context.id}
-              title={context.title}
-              content={context.content}
-            />
-          ))}
-        </div>
+        {isLoading && (
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {[0, 1, 2].map((item) => (
+              <div
+                key={item}
+                className="h-48 animate-pulse rounded-xl border border-border bg-card/60 p-5"
+              />
+            ))}
+          </div>
+        )}
 
-        {customCount === 0 && (
+        {isError && (
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <p className="text-sm font-medium text-destructive">
+              {getErrorMessage(error, "Failed to load contexts.")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="cursor-pointer rounded-lg"
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {!isLoading && !isError && contexts.length > 0 && (
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {contexts.map((context) => (
+              <ContextCard
+                key={context.id}
+                id={context.id}
+                title={context.title}
+                content={context.content}
+              />
+            ))}
+          </div>
+        )}
+
+        {!isLoading && !isError && contexts.length === 0 && (
           <div className="mt-6 rounded-xl border border-dashed border-border bg-card/50 p-6 text-center">
-            <p className="text-sm font-medium text-foreground">No custom contexts yet</p>
+            <p className="text-sm font-medium text-foreground">No contexts yet</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Create a custom system prompt to tailor responses for your stack or writing style.
             </p>

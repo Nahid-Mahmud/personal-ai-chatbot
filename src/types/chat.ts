@@ -52,9 +52,12 @@ export interface Message {
   isReasoningStreaming?: boolean;
 }
 
+export type ConversationTitleSource = "default" | "fallback" | "auto" | "manual";
+
 export interface Conversation {
   id: string;
   title: string;
+  titleSource?: ConversationTitleSource;
   messages: Message[];
   createdAt: number;
   updatedAt: number;

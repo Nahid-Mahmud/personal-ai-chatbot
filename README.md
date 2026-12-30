@@ -10,6 +10,7 @@ A Next.js App Router AI chatbot application powered by OpenRouter's Free Models 
   - **Images**: Attach up to 4 images per message (8 per request) in PNG, JPEG, WebP, or GIF format; automatically resized and compressed client-side (max 1600px, <= 750 KB processed, <= 10 MB raw), stored in IndexedDB, and viewable in a lightbox
   - **PDFs**: Attach 1 PDF per message/request (up to 2 MB) for document analysis
 - **Context Management**: Create, edit, and switch between reusable system contexts from the `/contexts` library or directly from the chat header
+- **YouTube Notebooks**: Collect YouTube videos in a notebook at `/notebooks`, ask questions answered from their transcripts, and open each cited moment on YouTube
 - **Reasoning Mode**: Toggle reasoning output directly from the chat input and inspect collapsible model thinking steps in responses
 - **Conversation Persistence & Search**: Multi-thread chat history with dedicated routes (`/chat`, `/chat/[id]`) persisted locally in `localStorage` via Redux Persist, plus sidebar search filtering
 - **Message Actions**: Regenerate assistant responses or edit and resend previous messages

@@ -3,6 +3,8 @@
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import Sidebar from "@/components/layout/Sidebar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import { useAppSelector } from "@/redux/hooks";
 import type React from "react";
 import { createContext, useContext, useState } from "react";
 
@@ -19,6 +21,7 @@ export function useAppShell() {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isSidebarCollapsed = useAppSelector((state) => state.layout.isSidebarCollapsed);
 
   const value: AppShellContextValue = {
     openMobileMenu: () => setMobileOpen(true),
@@ -35,7 +38,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </SheetContent>
         </Sheet>
 
-        <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:flex">
+        <aside
+          id="app-sidebar"
+          className={cn(
+            "hidden w-64 shrink-0 border-r border-border bg-card",
+            !isSidebarCollapsed && "lg:flex"
+          )}
+        >
           <Sidebar />
         </aside>
 

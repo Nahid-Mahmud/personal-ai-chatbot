@@ -1,7 +1,7 @@
 // Normalize broken server global localStorage before other imports
 import "@/lib/normalizeLocalStorage";
 
-import ReduxProvider from "@/components/providers/ReduxProvider";
+import ReduxProvider from "@/redux/ReduxProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import type { Metadata } from "next";
 import { Archivo, Geist, Geist_Mono } from "next/font/google";

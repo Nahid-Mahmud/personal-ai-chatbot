@@ -3,12 +3,13 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { removeContext, selectContext } from "@/redux/features/chatContextSlice";
-import { RootState } from "@/redux/store";
+import { getErrorMessage } from "@/redux/errors";
+import { clearSelectedContext, selectContext, selectSelectedContext } from "@/redux/features/chatContextSlice";
+import { useDeleteContextMutation } from "@/redux/features/context/context.api";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { ArrowUpRight, Copy, Edit, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { DeleteConfirmationModal } from "./DeleteConfirmationModal";
 import { EditContextModal } from "./EditContextModal";
@@ -22,11 +23,13 @@ interface ContextCardProps {
 const ContextCard = ({ id, title, content }: ContextCardProps) => {
   const [isEditContextModalOpen, setIsEditContextModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const dispatch = useDispatch();
-  const router = useRouter();
-  const selectedContextId = useSelector((state: RootState) => state?.context?.selectedContext);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const isBuiltIn = id === "1";
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const selectedContextId = useAppSelector(selectSelectedContext);
+  const [deleteContext, { isLoading: isDeleting }] = useDeleteContextMutation();
+
   const isActive = selectedContextId === id;
 
   const handleUseInChat = () => {
@@ -34,9 +37,23 @@ const ContextCard = ({ id, title, content }: ContextCardProps) => {
     router.push("/chat");
   };
 
-  const handleDeleteConfirm = () => {
-    dispatch(removeContext({ id }));
-    toast.success("Context deleted successfully.");
+  const handleDeleteClose = () => {
+    setDeleteError(null);
+    setIsDeleteModalOpen(false);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setDeleteError(null);
+    try {
+      await deleteContext(id).unwrap();
+      if (selectedContextId === id) {
+        dispatch(clearSelectedContext());
+      }
+      toast.success("Context deleted successfully.");
+      setIsDeleteModalOpen(false);
+    } catch (err) {
+      setDeleteError(getErrorMessage(err, "Failed to delete context. Please try again."));
+    }
   };
 
   const previewText = content?.length > 140 ? `${content.slice(0, 140)}...` : content;
@@ -46,18 +63,11 @@ const ContextCard = ({ id, title, content }: ContextCardProps) => {
       <div>
         <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
           <CardTitle className="text-base font-medium leading-snug text-foreground">{title}</CardTitle>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {isBuiltIn && (
-              <Badge variant="secondary" className="rounded-md font-mono text-[11px]">
-                Built-in
-              </Badge>
-            )}
-            {isActive && (
-              <Badge className="rounded-md bg-accent-brand/15 font-mono text-[11px] text-accent-brand hover:bg-accent-brand/15">
-                Active
-              </Badge>
-            )}
-          </div>
+          {isActive && (
+            <Badge className="shrink-0 rounded-md bg-accent-brand/15 font-mono text-[11px] text-accent-brand hover:bg-accent-brand/15">
+              Active
+            </Badge>
+          )}
         </CardHeader>
 
         <CardContent>
@@ -93,45 +103,43 @@ const ContextCard = ({ id, title, content }: ContextCardProps) => {
             <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Button>
 
-          {!isBuiltIn && (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsEditContextModalOpen(true)}
-                className="h-8 w-8 cursor-pointer rounded-lg"
-                title="Edit context"
-                aria-label={`Edit ${title}`}
-              >
-                <Edit className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsDeleteModalOpen(true)}
-                className="h-8 w-8 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                title="Delete context"
-                aria-label={`Delete ${title}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </Button>
-            </>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsEditContextModalOpen(true)}
+            className="h-8 w-8 cursor-pointer rounded-lg"
+            title="Edit context"
+            aria-label={`Edit ${title}`}
+          >
+            <Edit className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="h-8 w-8 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            title="Delete context"
+            aria-label={`Delete ${title}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Button>
         </div>
       </CardFooter>
 
       <EditContextModal
-        contextId={id}
+        context={{ id, title, content }}
         isOpen={isEditContextModalOpen}
         onClose={() => setIsEditContextModalOpen(false)}
       />
       <DeleteConfirmationModal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={handleDeleteClose}
         onConfirm={handleDeleteConfirm}
         title={title}
+        isLoading={isDeleting}
+        error={deleteError}
       />
     </Card>
   );

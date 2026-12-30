@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { configureStore, ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import { configureStore } from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import {
   createMigrate,
   FLUSH,
@@ -8,25 +7,23 @@ import {
   PAUSE,
   PERSIST,
   PersistedState,
+  persistReducer,
   persistStore,
   PURGE,
   REGISTER,
   REHYDRATE,
 } from "redux-persist";
-import { baseApi } from "./api/baseApi";
+import { baseApi } from "./baseApi";
 import rootReducer from "./features/rootReducer";
 import { deriveTitleFromMessage } from "./features/chatSlice";
 import { Conversation, Message } from "@/types/chat";
-import persistReducer from "redux-persist/es/persistReducer";
 import storage from "redux-persist/lib/storage";
 
 const noopStorage = {
-  getItem: (_key: string) => Promise.resolve(null),
-  setItem: (_key: string, _value: string) => Promise.resolve(),
-  removeItem: (_key: string) => Promise.resolve(),
+  getItem: () => Promise.resolve(null),
+  setItem: () => Promise.resolve(),
+  removeItem: () => Promise.resolve(),
 };
-
-export default noopStorage;
 
 const migrations: MigrationManifest = {
   1: (state: PersistedState): PersistedState => {
@@ -140,23 +137,26 @@ const persistConfig = {
   key: "root",
   version: 4,
   storage: typeof window !== "undefined" && window.localStorage ? storage : noopStorage,
-  whitelist: ["model", "context", "chat"],
+  whitelist: ["model", "chat", "notebookChat", "layout"],
   migrate: createMigrate(migrations, { debug: false }),
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
-export const store: any = configureStore({
+export const store = configureStore({
   reducer: persistedReducer,
-  middleware: (getDefaultMiddlewares: any) =>
-    getDefaultMiddlewares({
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
     }).concat(baseApi.middleware),
 });
 
+setupListeners(store.dispatch);
+
 export type RootState = ReturnType<typeof rootReducer>;
-export type AppDispatch = ThunkDispatch<RootState, unknown, UnknownAction>;
+export type AppDispatch = typeof store.dispatch;
 
 export const persistor = persistStore(store);
+export default store;

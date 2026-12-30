@@ -14,12 +14,14 @@ export const MAX_REQUEST_PDFS = 1;
 export const MAX_REQUEST_IMAGE_DATA_CHARS = 3_800_000;
 
 interface TurnDraft {
+  role: "user" | "assistant";
   text: string;
   images: Array<{ meta: ImageAttachment; blob?: Blob }>;
   pdfs: Array<{ meta: PdfAttachment; blob?: Blob }>;
 }
 
 interface ResolvedTurn {
+  role: "user" | "assistant";
   text: string;
   encodedImages: string[];
   encodedPdfs: Array<{ filename: string; fileData: string }>;
@@ -35,30 +37,45 @@ export async function buildApiMessages(params: {
   newContent: string;
   newImages: PendingImageAttachment[];
   newPdfs?: PendingPdfAttachment[];
-  systemContext?: string;
 }): Promise<ChatApiMessage[]> {
-  const { historyMessages, newContent, newImages, newPdfs = [], systemContext } = params;
+  const { historyMessages, newContent, newImages, newPdfs = [] } = params;
 
-  const userHistory = historyMessages.filter((message) => message.role === "user");
-  const historicalMediaIds = userHistory.flatMap((message) => [
-    ...(message.images?.map((img) => img.id) ?? []),
-    ...(message.pdfs?.map((pdf) => pdf.id) ?? []),
-  ]);
+  const includedHistory = historyMessages.filter((message) => {
+    if (message.role === "assistant") {
+      return !message.isError && message.content.trim().length > 0;
+    }
+    return true;
+  });
+
+  const historicalMediaIds = includedHistory
+    .filter((message) => message.role === "user")
+    .flatMap((message) => [
+      ...(message.images?.map((img) => img.id) ?? []),
+      ...(message.pdfs?.map((pdf) => pdf.id) ?? []),
+    ]);
   const storedRecords = await getImageRecords(historicalMediaIds);
 
   const turns: TurnDraft[] = [
-    ...userHistory.map((message) => ({
+    ...includedHistory.map((message) => ({
+      role: message.role,
       text: message.content,
-      images: (message.images ?? []).map((meta) => ({
-        meta,
-        blob: storedRecords[meta.id]?.blob,
-      })),
-      pdfs: (message.pdfs ?? []).map((meta) => ({
-        meta,
-        blob: storedRecords[meta.id]?.blob,
-      })),
+      images:
+        message.role === "user"
+          ? (message.images ?? []).map((meta) => ({
+              meta,
+              blob: storedRecords[meta.id]?.blob,
+            }))
+          : [],
+      pdfs:
+        message.role === "user"
+          ? (message.pdfs ?? []).map((meta) => ({
+              meta,
+              blob: storedRecords[meta.id]?.blob,
+            }))
+          : [],
     })),
     {
+      role: "user",
       text: newContent,
       images: newImages.map((img) => ({
         meta: {
@@ -140,6 +157,7 @@ export async function buildApiMessages(params: {
     }
 
     resolvedTurns[i] = {
+      role: turn.role,
       text: turn.text,
       encodedImages,
       encodedPdfs,
@@ -149,14 +167,15 @@ export async function buildApiMessages(params: {
 
   const apiMessages: ChatApiMessage[] = [];
 
-  if (systemContext) {
-    apiMessages.push({
-      role: "system",
-      content: `Context information: ${systemContext}`,
-    });
-  }
-
   for (const turn of resolvedTurns) {
+    if (turn.role === "assistant") {
+      apiMessages.push({
+        role: "assistant",
+        content: turn.text,
+      });
+      continue;
+    }
+
     const trimmedText = turn.text.trim();
     const noteText = turn.notes.join("\n");
     const combinedText = [trimmedText, noteText].filter(Boolean).join("\n\n");

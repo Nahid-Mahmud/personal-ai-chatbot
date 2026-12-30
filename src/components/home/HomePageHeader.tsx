@@ -1,5 +1,6 @@
 "use client";
 
+import { useGetMeQuery } from "@/redux/features/auth/auth.api";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -18,8 +19,14 @@ export function BrandMark() {
 
 function HomePageHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
+  const { data: currentUser } = useGetMeQuery(undefined, { skip: !mounted });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -57,8 +64,16 @@ function HomePageHeader() {
           </Link>
           <div className="flex items-center gap-2 border-l border-border pl-4">
             <ThemeChange />
+            {mounted && !currentUser && (
+              <Link
+                href="/login"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+              >
+                Sign in
+              </Link>
+            )}
             <Link
-              prefetch={true}
+              prefetch={false}
               href="/chat"
               className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-accent-brand px-3.5 text-xs font-medium text-accent-brand-foreground transition-transform hover:opacity-90 active:scale-[0.98]"
             >
@@ -123,6 +138,15 @@ function HomePageHeader() {
               >
                 Contexts
               </Link>
+              {mounted && !currentUser && (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 inline-flex h-9 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  Sign in
+                </Link>
+              )}
               <Link
                 prefetch={true}
                 href="/chat"

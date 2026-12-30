@@ -1,7 +1,6 @@
 "use client";
 
 import { AI_MODELS, DEFAULT_MODEL_ID } from "@/data/models";
-import { selectContext } from "@/redux/features/chatContextSlice";
 import { setModel } from "@/redux/features/chatModelSlice";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Brain, ChevronRight, Code2, GitBranch, type LucideIcon } from "lucide-react";
@@ -91,7 +90,6 @@ export function WorkspacePreview() {
 
   const handleLaunch = () => {
     dispatch(setModel({ model: DEFAULT_MODEL_ID }));
-    dispatch(selectContext({ id: activePreset.contextId }));
     router.push("/chat");
   };
 
