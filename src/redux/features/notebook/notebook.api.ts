@@ -10,7 +10,7 @@ import {
   finalizeNotebookMessageReasoning,
 } from "@/redux/features/notebookChatSlice";
 import type { AppDispatch } from "@/redux/store";
-import type { Citation, Notebook, NotebookSource } from "@/types/notebook";
+import type { Citation, Notebook, NotebookSource, NotebookSourceUrl } from "@/types/notebook";
 import { OpenRouterError, streamChatEndpoint, type StreamResult } from "@/utils/callOpenRouter";
 import { getFriendlyErrorMessage } from "@/utils/getFriendlyErrorMessage";
 
@@ -29,6 +29,11 @@ export type UpdateNotebookPayload = {
 export type AddNotebookSourcePayload = {
   notebookId: string;
   url: string;
+};
+
+export type UploadNotebookSourcePayload = {
+  notebookId: string;
+  file: File;
 };
 
 export type NotebookSourceArg = {
@@ -154,6 +159,26 @@ export const notebookApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { notebookId }) => [sourceListTag(notebookId)],
     }),
 
+    uploadNotebookSource: builder.mutation<NotebookSource, UploadNotebookSourcePayload>({
+      query: ({ notebookId, file }) => {
+        const formData = new FormData();
+        formData.append("file", file);
+        return {
+          url: `/notebooks/${notebookId}/sources/upload`,
+          method: "POST",
+          data: formData,
+        };
+      },
+      invalidatesTags: (_result, _error, { notebookId }) => [sourceListTag(notebookId)],
+    }),
+
+    getNotebookSourceUrl: builder.query<NotebookSourceUrl, NotebookSourceArg>({
+      query: ({ notebookId, sourceId }) => ({
+        url: `/notebooks/${notebookId}/sources/${sourceId}/url`,
+        method: "GET",
+      }),
+    }),
+
     updateNotebookSource: builder.mutation<NotebookSource, UpdateNotebookSourcePayload>({
       query: ({ notebookId, sourceId, ...data }) => ({
         url: `/notebooks/${notebookId}/sources/${sourceId}`,
@@ -263,6 +288,8 @@ export const {
   useGetNotebookSourcesQuery,
   useGetNotebookSourceQuery,
   useAddNotebookSourceMutation,
+  useUploadNotebookSourceMutation,
+  useGetNotebookSourceUrlQuery,
   useUpdateNotebookSourceMutation,
   useRetryNotebookSourceMutation,
   useDeleteNotebookSourceMutation,

@@ -11,7 +11,7 @@ import {
   useRetryNotebookSourceMutation,
 } from "@/redux/features/notebook/notebook.api";
 import type { NotebookSource } from "@/types/notebook";
-import { AlertCircle, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { AlertCircle, FileText, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -27,9 +27,9 @@ function getStatusText(source: NotebookSource) {
     case "pending":
       return "Waiting";
     case "processing":
-      return "Reading transcript";
+      return source.source_type === "pdf" ? "Reading PDF" : "Reading transcript";
     case "failed":
-      return source.error_message ?? "This video could not be read.";
+      return source.error_message ?? "This source could not be read.";
     case "ready":
       return "Ready";
   }
@@ -49,7 +49,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
     try {
       await retrySource(sourceArg).unwrap();
     } catch (err) {
-      toast.error(getErrorMessage(err, "Failed to retry video. Please try again."));
+      toast.error(getErrorMessage(err, "Failed to retry source. Please try again."));
     }
   };
 
@@ -64,7 +64,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
       await deleteSource(sourceArg).unwrap();
       setIsDeleteOpen(false);
     } catch (err) {
-      setDeleteError(getErrorMessage(err, "Failed to delete video. Please try again."));
+      setDeleteError(getErrorMessage(err, "Failed to delete source. Please try again."));
     }
   };
 
@@ -91,15 +91,22 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
       </span>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <a
-          href={source.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={source.title}
-          className="line-clamp-2 rounded-sm text-sm leading-5 break-words text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          {source.title}
-        </a>
+        {source.source_type === "youtube" && source.url ? (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={source.title}
+            className="line-clamp-2 rounded-sm text-sm leading-5 break-words text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {source.title}
+          </a>
+        ) : (
+          <p title={source.title} className="flex items-start gap-1.5 text-sm leading-5 text-foreground">
+            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+            <span className="line-clamp-2 break-words">{source.title}</span>
+          </p>
+        )}
         <p
           aria-live="polite"
           aria-atomic="true"
@@ -136,7 +143,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
         size="icon"
         onClick={() => setIsDeleteOpen(true)}
         aria-label={`Delete ${source.title}`}
-        title="Delete video"
+        title="Delete source"
         className="-mt-1 h-7 w-7 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -146,7 +153,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
         isOpen={isDeleteOpen}
         onClose={handleDeleteClose}
         onConfirm={handleDeleteConfirm}
-        heading="Delete Video"
+        heading="Delete Source"
         title={source.title}
         isLoading={isDeleting}
         error={deleteError}

@@ -1,6 +1,7 @@
 import type { Message } from "@/types/chat";
 
 export type SourceStatus = "pending" | "processing" | "ready" | "failed";
+export type SourceType = "youtube" | "pdf";
 
 /** Matches backend `NotebookRead` schema (`app/schemas/notebook.py`). */
 export interface Notebook {
@@ -14,16 +15,26 @@ export interface Notebook {
 export interface NotebookSource {
   id: string;
   notebook_id: string;
-  video_id: string;
-  url: string;
+  source_type: SourceType;
+  video_id: string | null;
+  url: string | null;
+  file_size: number | null;
+  page_count: number | null;
   title: string;
   language_code: string | null;
   status: SourceStatus;
   error_message: string | null;
-  /** Whether questions use this video. The backend selects each one when it becomes ready, 10 at most. */
+  /** Whether questions use this source. The backend selects each one when it becomes ready, 10 at most. */
   is_selected: boolean;
   created_at: string;
   updated_at: string;
+}
+
+/** Matches backend `SourceUrlRead` schema (`app/schemas/notebook.py`). */
+export interface NotebookSourceUrl {
+  url: string;
+  title: string;
+  page_count: number | null;
 }
 
 /** Matches backend `build_citations` (`app/services/notebook_chat_service.py`). */
