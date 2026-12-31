@@ -23,7 +23,7 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: Sou
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 space-y-3 border-b border-border p-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-medium text-foreground">Videos</h2>
+          <h2 className="text-sm font-medium text-foreground">Sources</h2>
           {videos && (
             <span className="font-mono text-xs text-muted-foreground">
               {videos.length}/{MAX_SOURCES_PER_NOTEBOOK}
@@ -32,11 +32,12 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: Sou
         </div>
         <AddSourceForm
           notebookId={notebookId}
+          sourceCount={videos?.length ?? 0}
           isFull={(videos?.length ?? 0) >= MAX_SOURCES_PER_NOTEBOOK}
         />
         {isLimitReached && (
           <p className="text-xs text-muted-foreground">
-            Up to {MAX_SOURCES_PER_QUESTION} videos per question
+            Up to {MAX_SOURCES_PER_QUESTION} sources per question
           </p>
         )}
       </div>
@@ -52,7 +53,7 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: Sou
 
         {!videos && isError && (
           <div className="flex flex-col items-start gap-3 py-4">
-            <p className="text-sm text-destructive">{getErrorMessage(error, "Failed to load videos.")}</p>
+            <p className="text-sm text-destructive">{getErrorMessage(error, "Failed to load sources.")}</p>
             <Button
               type="button"
               variant="outline"
@@ -68,7 +69,7 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: Sou
 
         {videos?.length === 0 && (
           <p className="py-4 text-sm text-muted-foreground">
-            No videos yet. Paste a link to a video that has captions.
+            No sources yet. Upload a PDF or paste a YouTube link.
           </p>
         )}
 

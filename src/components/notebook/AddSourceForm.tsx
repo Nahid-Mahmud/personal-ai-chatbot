@@ -1,34 +1,65 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { MAX_SOURCES_PER_NOTEBOOK } from "@/lib/notebookPayload";
 import { isPdfFile } from "@/lib/pdfUtils";
+import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/redux/errors";
 import {
   useAddNotebookSourceMutation,
   useUploadNotebookSourceMutation,
 } from "@/redux/features/notebook/notebook.api";
-import { Loader2, Plus, Upload } from "lucide-react";
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Link2, Loader2, Plus, Upload } from "lucide-react";
+import { useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 
 const MAX_NOTEBOOK_PDF_BYTES = 10 * 1024 * 1024;
 
+type SourceTab = "file" | "youtube";
+
 interface AddSourceFormProps {
   notebookId: string;
+  sourceCount: number;
   isFull: boolean;
 }
 
-export function AddSourceForm({ notebookId, isFull }: AddSourceFormProps) {
-  const messageId = useId();
+export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceFormProps) {
+  const errorId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<SourceTab>("file");
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [addSource, { isLoading: isAddingUrl }] = useAddNotebookSourceMutation();
   const [uploadSource, { isLoading: isUploading }] = useUploadNotebookSourceMutation();
   const isBusy = isAddingUrl || isUploading;
+  const capacityPct = Math.min(100, (sourceCount / MAX_SOURCES_PER_NOTEBOOK) * 100);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isBusy && !nextOpen) return;
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setError(null);
+      setIsDragging(false);
+    }
+  };
+
+  const handleTabChange = (nextTab: SourceTab) => {
+    if (isBusy) return;
+    setTab(nextTab);
+    setError(null);
+  };
+
+  const handleYoutubeSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedUrl = url.trim();
     if (!trimmedUrl || isBusy) return;
@@ -37,16 +68,14 @@ export function AddSourceForm({ notebookId, isFull }: AddSourceFormProps) {
     try {
       await addSource({ notebookId, url: trimmedUrl }).unwrap();
       setUrl("");
+      setOpen(false);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to add source. Please try again."));
     }
   };
 
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || isBusy) return;
-
+  const uploadFile = async (file: File) => {
+    if (isBusy) return;
     if (!isPdfFile(file)) {
       setError("Unsupported file format. Please select a PDF file.");
       return;
@@ -63,73 +92,178 @@ export function AddSourceForm({ notebookId, isFull }: AddSourceFormProps) {
     setError(null);
     try {
       await uploadSource({ notebookId, file }).unwrap();
+      setOpen(false);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to upload PDF. Please try again."));
     }
   };
 
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void uploadFile(file);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void uploadFile(file);
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-1.5">
-      <div className="flex items-center gap-2">
-        <Input
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          inputMode="url"
-          autoComplete="off"
-          maxLength={500}
-          readOnly={isBusy}
-          disabled={isFull}
-          placeholder="Paste a YouTube link"
-          aria-label="YouTube link"
-          aria-invalid={Boolean(error)}
-          aria-describedby={error || isFull ? messageId : undefined}
-          className="min-w-0 rounded-lg"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          disabled={isFull || isBusy || !url.trim()}
-          aria-label="Add YouTube source"
-          title="Add YouTube source"
-          className="cursor-pointer rounded-lg bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand hover:opacity-90 active:scale-[0.98]"
-        >
-          {isAddingUrl ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Plus />}
-        </Button>
-      </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/pdf,.pdf"
-        onChange={handleFileChange}
-        className="hidden"
-        aria-label="Upload PDF source"
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isFull || isBusy}
-        onClick={() => fileInputRef.current?.click()}
-        className="w-full cursor-pointer rounded-lg"
-      >
-        {isUploading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
-        )}
-        Upload PDF
-      </Button>
-      {error ? (
-        <p id={messageId} role="alert" className="text-xs text-destructive">
-          {error}
+    <div className="space-y-1.5">
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isFull}
+            className="w-full cursor-pointer rounded-lg"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Add source
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="gap-5 rounded-2xl p-6 sm:max-w-xl">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-base font-medium">Add source</DialogTitle>
+            <DialogDescription>Upload a PDF or paste a YouTube link.</DialogDescription>
+          </DialogHeader>
+
+          <div role="tablist" aria-label="Source type" className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              role="tab"
+              aria-selected={tab === "file"}
+              variant={tab === "file" ? "default" : "outline"}
+              size="sm"
+              disabled={isBusy}
+              onClick={() => handleTabChange("file")}
+              className="cursor-pointer rounded-full px-4"
+            >
+              <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Upload files
+            </Button>
+            <Button
+              type="button"
+              role="tab"
+              aria-selected={tab === "youtube"}
+              variant={tab === "youtube" ? "default" : "outline"}
+              size="sm"
+              disabled={isBusy}
+              onClick={() => handleTabChange("youtube")}
+              className="cursor-pointer rounded-full px-4"
+            >
+              <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              YouTube
+            </Button>
+          </div>
+
+          {tab === "file" ? (
+            <div
+              role="button"
+              tabIndex={isBusy ? -1 : 0}
+              aria-disabled={isBusy}
+              aria-describedby={error ? errorId : undefined}
+              onClick={() => !isBusy && fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (!isBusy && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!isBusy) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={cn(
+                "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-8 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                isDragging && "border-foreground bg-muted/60",
+                isBusy && "pointer-events-none opacity-60",
+                !isDragging && !isBusy && "hover:bg-muted/40"
+              )}
+            >
+              {isUploading ? (
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground motion-reduce:animate-none" />
+              ) : (
+                <Upload className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <p className="text-sm text-foreground">
+                {isUploading ? "Uploading PDF..." : "Drag and drop a PDF to upload, or click to browse."}
+              </p>
+              <p className="text-xs text-muted-foreground">Supported file type: PDF (max 10 MB)</p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={handleFileChange}
+                className="hidden"
+                aria-label="Upload PDF source"
+              />
+            </div>
+          ) : (
+            <form onSubmit={handleYoutubeSubmit} className="flex items-center gap-2 py-4">
+              <Input
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                inputMode="url"
+                autoComplete="off"
+                autoFocus
+                maxLength={500}
+                readOnly={isBusy}
+                placeholder="Paste a YouTube link"
+                aria-label="YouTube link"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
+                className="min-w-0 rounded-lg"
+              />
+              <Button
+                type="submit"
+                disabled={isBusy || !url.trim()}
+                className="shrink-0 cursor-pointer rounded-lg bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand hover:opacity-90 active:scale-[0.98]"
+              >
+                {isAddingUrl && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
+                Add
+              </Button>
+            </form>
+          )}
+
+          {error && (
+            <p id={errorId} role="alert" className="-mt-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center gap-3 pt-1">
+            <div
+              role="progressbar"
+              aria-label="Notebook source capacity"
+              aria-valuenow={sourceCount}
+              aria-valuemin={0}
+              aria-valuemax={MAX_SOURCES_PER_NOTEBOOK}
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-foreground transition-[width] motion-reduce:transition-none"
+                style={{ width: `${capacityPct}%` }}
+              />
+            </div>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {sourceCount} / {MAX_SOURCES_PER_NOTEBOOK}
+            </span>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {isFull && (
+        <p className="text-xs text-muted-foreground">
+          This notebook is full. Delete a source to add another (limit {MAX_SOURCES_PER_NOTEBOOK}).
         </p>
-      ) : (
-        isFull && (
-          <p id={messageId} className="text-xs text-muted-foreground">
-            This notebook is full. Delete a source to add another (limit {MAX_SOURCES_PER_NOTEBOOK}).
-          </p>
-        )
       )}
-    </form>
+    </div>
   );
 }
