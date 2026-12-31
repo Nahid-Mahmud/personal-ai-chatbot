@@ -24,7 +24,7 @@ export function useNotebookSources(notebookId: string) {
   const { refetch } = useQuerySubscription(notebookId, {
     pollingInterval: shouldPoll ? POLL_INTERVAL_MS : 0,
     skipPollingIfUnfocused: true,
-  });
+  });  
 
   return { ...query, refetch };
 }
