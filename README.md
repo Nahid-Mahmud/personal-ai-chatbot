@@ -1,158 +1,190 @@
 # Personal AI Chatbot
 
-A Next.js App Router AI chatbot application powered by OpenRouter's Free Models Router, featuring reusable system contexts, multi-conversation persistence, streaming responses, and multimodal image and PDF attachments.
+[![Next.js](https://img.shields.io/badge/Next.js-15.3-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-## Key Features
+A Next.js App Router frontend for **AIO Chat** — featuring authenticated streaming AI chat, reusable system contexts, multimodal image and PDF attachments, source-grounded YouTube and PDF notebooks with citations, and an admin panel.
 
-- **OpenRouter Auto-Routing**: Routes requests through OpenRouter's Free Models Router (`openrouter/free`, 200k context window) without manual model switching
-- **Streaming Responses & Abort**: Real-time SSE response streaming with frame-batched updates, pinned auto-scroll, and one-click generation stop
+> **Note:** This version is not hosted — run it on your local machine.
+
+## Repositories
+
+- **Frontend:** [Nahid-Mahmud/personal-ai-chatbot](https://github.com/Nahid-Mahmud/personal-ai-chatbot)
+- **Backend:** [Nahid-Mahmud/aio-chat-backend-fastapi](https://github.com/Nahid-Mahmud/aio-chat-backend-fastapi)
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Available Scripts](#available-scripts)
+- [Application Routes](#application-routes)
+- [Project Structure](#project-structure)
+- [Docker](#docker)
+- [Security Notes](#security-notes)
+- [Contributing](#contributing)
+
+## Overview
+
+This repository provides the web client for AIO Chat. It communicates with the companion [FastAPI backend](https://github.com/Nahid-Mahmud/aio-chat-backend-fastapi) over REST and streaming HTTP/SSE via Axios and RTK Query (`NEXT_PUBLIC_BACKEND_URL`). Conversation threads are persisted locally in the browser (`localStorage` via Redux Persist) and images are stored in IndexedDB.
+
+```mermaid
+flowchart LR
+    User([Browser]) --> Next["Next.js App Router\n(localhost:3000)"]
+    Next -->|"REST / SSE\nNEXT_PUBLIC_BACKEND_URL"| API["FastAPI Backend\n(localhost:8000/api/v1)"]
+    Next --> Local["localStorage + IndexedDB"]
+```
+
+## Features
+
+- **Authentication & Accounts**: Email/password login and registration, plus optional Google Sign-In (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
+- **Streaming AI Chat**: Real-time streamed responses with pinned auto-scroll, abort/stop generation, message editing, and response regeneration.
+- **Reasoning Mode**: Toggle reasoning output from the chat composer and inspect collapsible thinking steps.
 - **Multimodal Attachments**:
-  - **Images**: Attach up to 4 images per message (8 per request) in PNG, JPEG, WebP, or GIF format; automatically resized and compressed client-side (max 1600px, <= 750 KB processed, <= 10 MB raw), stored in IndexedDB, and viewable in a lightbox
-  - **PDFs**: Attach 1 PDF per message/request (up to 2 MB) for document analysis
-- **Context Management**: Create, edit, and switch between reusable system contexts from the `/contexts` library or directly from the chat header
-- **YouTube Notebooks**: Collect YouTube videos in a notebook at `/notebooks`, ask questions answered from their transcripts, and open each cited moment on YouTube
-- **Reasoning Mode**: Toggle reasoning output directly from the chat input and inspect collapsible model thinking steps in responses
-- **Conversation Persistence & Search**: Multi-thread chat history with dedicated routes (`/chat`, `/chat/[id]`) persisted locally in `localStorage` via Redux Persist, plus sidebar search filtering
-- **Message Actions**: Regenerate assistant responses or edit and resend previous messages
-- **Rich Markdown, Diagrams & Previews**:
-  - GitHub Flavored Markdown (tables, lists, blockquotes) via `react-markdown` + `remark-gfm`, with syntax-highlighted code blocks and copy-to-clipboard via `react-syntax-highlighter`
-  - **Mermaid Diagrams**: Render Mermaid diagrams with zoom, pan, and SVG/PNG export
-  - **HTML & SVG Previews**: Live rendered previews with code view toggle
-  - **Interactive Data Blocks**: Specialized viewer for CSV, JSON, and diff blocks
-- **Responsive Design & Dark/Light Mode**: Mobile-friendly sidebar navigation and `next-themes` theme switching
+  - **Images**: Attach PNG, JPEG, WebP, or GIF images with client-side resizing/compression, IndexedDB persistence, and lightbox viewing.
+  - **PDFs**: Attach PDF documents for inline analysis inside chat.
+- **Reusable System Contexts**: Create, edit, delete, and switch system contexts from `/contexts` or the chat header.
+- **Source-Grounded Notebooks (`/notebooks`)**:
+  - Add YouTube videos and upload PDF documents as notebook sources.
+  - Track source ingestion status in real time via SSE.
+  - Ask questions grounded in selected sources with inline citation tooltips, citation lists, and an integrated PDF viewer (`react-pdf`).
+- **Admin Dashboard (`/admin`)**: Manage users and toggle feature flags.
+- **Rich Output Rendering**:
+  - GitHub Flavored Markdown (`react-markdown`, `remark-gfm`) with math typesetting (`remark-math`, `rehype-katex`, `katex`).
+  - Syntax-highlighted code blocks with copy-to-clipboard (`react-syntax-highlighter`).
+  - Interactive **Mermaid** diagrams (`mermaid`) with zoom, pan, and export.
+  - Live **HTML & SVG** previews with source toggle.
+  - Structured viewers for CSV, JSON, and diff blocks.
+- **Responsive UI & Theming**: Mobile-friendly sidebar navigation and dark/light mode via `next-themes`.
 
 ## Tech Stack
 
-- **Framework**: Next.js 15.3 (App Router) with React 19 & TypeScript 5
-- **Styling**: Tailwind CSS 4 with `tw-animate-css`
-- **UI Components**: shadcn/ui & Radix UI primitives
-- **State Management**: Redux Toolkit with Redux Persist (`localStorage`) + IndexedDB image storage
-- **Animations & Icons**: Framer Motion, Lucide React, React Icons
-- **Markdown & Code Highlighting**: `react-markdown`, `remark-gfm`, `react-syntax-highlighter`
-- **Theme & Notifications**: `next-themes`, `react-toastify`
+| Layer | Technologies |
+| :--- | :--- |
+| Framework | Next.js 15.3 (App Router), React 19, TypeScript 5 |
+| Styling & UI | Tailwind CSS 4, `tw-animate-css`, shadcn/ui, Radix UI |
+| State & Data | Redux Toolkit, RTK Query, Redux Persist (`localStorage`), Axios, IndexedDB |
+| Rendering | `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`, `mermaid`, `react-syntax-highlighter`, `react-pdf` |
+| Motion & Icons | Framer Motion, Lucide React, React Icons |
+| UX & Theme | `next-themes`, `react-toastify` |
+
+## Prerequisites
+
+- **Node.js** 18+ (20+ recommended)
+- **Package manager**: `npm` or `pnpm` (or `yarn` / `bun`)
+- **Running backend**: Start the [AIO Chat Backend](https://github.com/Nahid-Mahmud/aio-chat-backend-fastapi) locally before signing in or using chat/notebook features.
 
 ## Getting Started
 
-### Prerequisites
+1. **Clone the repository**
 
-- Node.js 18+ (20+ recommended)
-- `npm`, `pnpm`, `yarn`, or `bun`
+   ```bash
+   git clone https://github.com/Nahid-Mahmud/personal-ai-chatbot.git
+   cd personal-ai-chatbot
+   ```
 
-### Installation & Development
+2. **Install dependencies**
 
-1. Install dependencies:
+   ```bash
+   pnpm install
+   # or
+   npm install
+   ```
 
-```bash
-npm install
-# or
-pnpm install
-```
+3. **Configure environment variables**
 
-2. Configure environment variables (see [Environment Configuration](#environment-configuration)).
+   ```bash
+   cp .env.example .env.local
+   ```
 
-3. Run the development server:
+   Ensure `NEXT_PUBLIC_BACKEND_URL` points to your local FastAPI backend (default: `http://localhost:8000/api/v1`).
 
-```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
-# or
-bun dev
-```
+4. **Start the development server**
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+   ```bash
+   pnpm dev
+   # or
+   npm run dev
+   ```
 
-### Available Scripts
+5. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-- `npm run dev` — Start the Next.js development server with Turbopack
-- `npm run build` — Build the production application
-- `npm run start` — Start the production server
-- `npm run lint` — Run ESLint
+## Environment Variables
 
-## Environment Configuration
+| Variable | Required | Default / Example | Description |
+| :--- | :--- | :--- | :--- |
+| `NEXT_PUBLIC_BACKEND_URL` | Yes | `http://localhost:8000/api/v1` | Base URL of the FastAPI backend API used by Axios and RTK Query. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | No | *(empty)* | Google OAuth 2.0 Web Client ID. Must match the backend `GOOGLE_CLIENT_ID` to enable Google Sign-In. |
 
-Copy `.env.example` to `.env.local` in the project root and fill in your values:
+## Available Scripts
 
-```bash
-cp .env.example .env.local
-```
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start the Next.js development server with Turbopack. |
+| `npm run build` | Build the production bundle. |
+| `npm run start` | Start the production server. |
+| `npm run lint` | Run ESLint. |
 
-```bash
-# Server-side OpenRouter API Key (used by /api/chat; never prefix with NEXT_PUBLIC_)
-# Get your API key from https://openrouter.ai/
-OPENROUTER_API_KEY="your-openrouter-api-key"
+## Application Routes
 
-# Optional: Site URL sent as HTTP-Referer to OpenRouter (defaults to request origin or http://localhost:3000)
-# NEXT_PUBLIC_SITE_URL="https://your-domain.com"
-```
-
-### Getting an OpenRouter API Key
-
-1. Visit [OpenRouter](https://openrouter.ai/)
-2. Create an account or sign in
-3. Navigate to your API settings
-4. Generate a new API key
-5. Copy the key into `OPENROUTER_API_KEY` in `.env.local`
-
-### Security Notes
-
-- Never commit `.env.local` to version control (`.env*` is ignored in `.gitignore`)
-- Never expose `OPENROUTER_API_KEY` with a `NEXT_PUBLIC_` prefix
-- For production deployments, configure these environment variables in your hosting platform (Vercel, Netlify, etc.)
+| Route | Description |
+| :--- | :--- |
+| `/` | Landing page |
+| `/login`, `/register` | Authentication pages |
+| `/chat` | Main chat workspace |
+| `/chat/[id]` | Individual conversation thread |
+| `/contexts` | Reusable system context library |
+| `/notebooks` | YouTube & PDF notebook workspace |
+| `/admin` | Admin dashboard (users and feature flags) |
 
 ## Project Structure
 
 ```text
 src/
 ├── app/
-│   ├── (chat)/
-│   │   ├── chat/
-│   │   │   ├── [id]/      # Individual conversation route (/chat/[id])
-│   │   │   └── page.tsx   # Main chat workspace (/chat)
-│   │   └── contexts/      # System context management (/contexts)
-│   ├── (main)/            # Landing page (/)
-│   └── api/
-│       └── chat/route.ts  # Server-side OpenRouter streaming proxy
+│   ├── (auth)/             # Login and registration routes
+│   ├── (chat)/             # Authenticated workspace (/chat, /contexts, /notebooks, /admin)
+│   └── (main)/             # Public landing page (/)
 ├── components/
-│   ├── chat/              # Chat header, input, message list, diagrams, previews, attachments
-│   ├── context/           # Context cards and add/edit/delete modals
-│   ├── editor/            # Rich text/prompt editor components
-│   ├── home/              # Landing page sections and motion primitives
-│   ├── layout/            # AppShell, Sidebar, NavItem
-│   ├── providers/         # ReduxProvider and ThemeProvider
-│   ├── shared/            # ThemeChange toggle
-│   └── ui/                # shadcn/ui & Radix UI components
-├── data/                  # Model configuration (openrouter/free) and feature metadata
-├── lib/                   # Payload builders, image/PDF validation, IndexedDB storage, utils
-├── redux/                 # Store, hooks, RTK Query baseApi, and feature slices
-├── types/                 # TypeScript type definitions
-└── utils/                 # OpenRouter streaming client, error mapping
+│   ├── admin/              # UsersTab, FeatureFlagsTab
+│   ├── auth/               # AuthShell, LoginForm, RegisterForm, GoogleSignInButton
+│   ├── chat/               # ChatInterface, messages, input, Mermaid/HTML/Data blocks, attachments
+│   ├── context/            # Context cards and CRUD modals
+│   ├── home/               # Landing page sections and motion primitives
+│   ├── layout/             # AppShell, Sidebar, NavItem
+│   ├── notebook/           # SourcesPanel, NotebookWorkspace, PdfViewerPanel, citations
+│   ├── providers/          # ThemeProvider
+│   ├── shared/             # Shared UI (ThemeChange)
+│   └── ui/                 # shadcn/ui & Radix UI primitives
+├── data/                   # Model configs and feature metadata
+├── hooks/                  # Session, notebook chat, and source selection hooks
+├── lib/                    # Payload builders, streaming, media hydration, IndexedDB, Mermaid/citation utils
+├── redux/                  # Store, ReduxProvider, Axios/RTK Query baseApi, feature slices
+├── types/                  # TypeScript definitions (chat, notebook)
+├── utils/                  # OpenRouter helper and error mapping
+└── middleware.ts           # Route middleware
 ```
 
-## Usage
+## Docker
 
-1. **Open the Workspace**: Navigate to `/chat` from the landing page (or go directly to `/chat`).
-2. **Select or Create a Context**: Pick an existing system context from the header dropdown, click `+` to create one inline, or manage all contexts at `/contexts`.
-3. **Send Prompts & Attachments**: Type your message (Enter to send, Shift+Enter for a new line) and optionally attach images or a PDF.
-4. **Stream & Manage Threads**: Watch responses stream in real time, stop generation mid-stream if needed, and switch or start new conversations from the sidebar.
+### Using Docker Compose
 
-## Deployment
+```bash
+docker compose up --build
+```
 
-The easiest way to deploy this Next.js app is using the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme). See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The app runs on `http://localhost:3000` with a built-in healthcheck and loads environment variables from `.env.local`.
 
-### Docker (Standalone)
-
-Build the minimal multi-stage image:
+### Standalone Docker Build
 
 ```bash
 docker build -t personal-ai-chatbot .
-```
 
-Run the container in detached mode on port `3000`:
-
-```bash
 docker run -d \
   --name personal-ai-chatbot \
   -p 3000:3000 \
@@ -161,26 +193,20 @@ docker run -d \
   personal-ai-chatbot
 ```
 
-Or pass the API key directly with `-e`:
+> **Note:** Docker's `--env-file` does not strip quotes around values. Keep values unquoted in `.env.local` when running with `--env-file`.
 
-```bash
-docker run -d \
-  --name personal-ai-chatbot \
-  -p 3000:3000 \
-  -e OPENROUTER_API_KEY="your-openrouter-api-key" \
-  --restart unless-stopped \
-  personal-ai-chatbot
-```
-
-> **Note:** Docker's `--env-file` does not strip quotes around values. If you use `--env-file .env.local`, ensure `OPENROUTER_API_KEY=your-key` is unquoted. Never bake `OPENROUTER_API_KEY` into the image.
-
-Useful container commands:
+Useful commands:
 
 ```bash
 docker logs -f personal-ai-chatbot
 docker stop personal-ai-chatbot && docker rm personal-ai-chatbot
 ```
 
+## Security Notes
+
+- Never commit `.env.local` to version control (`.env*` is gitignored).
+- Only expose public, non-secret variables with the `NEXT_PUBLIC_` prefix. Keep API keys (such as `OPENROUTER_API_KEY`, `JWT_SECRET_KEY`, and storage secrets) strictly in the backend `.env`.
+
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome. Open an issue or submit a pull request with a clear description of your changes.
