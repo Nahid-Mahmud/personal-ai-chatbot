@@ -49,6 +49,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
     citation: ActivePdfCitation;
     rects: HighlightRect[];
   } | null>(null);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
 
   const { data, isFetching, isError, error, refetch } = useGetNotebookSourceUrlQuery({
     notebookId,
@@ -117,9 +118,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
   }, [isCurrentUrl, data?.url, activeCitation]);
 
   const effectiveHighlights =
-    refinedHighlights?.citation === activeCitation
-      ? refinedHighlights.rects
-      : (activeCitation.highlights ?? []);
+    refinedHighlights?.citation === activeCitation ? refinedHighlights.rects : (activeCitation.highlights ?? []);
 
   const highlightsByPage = useMemo(() => {
     const grouped = new Map<number, HighlightRect[]>();
@@ -150,22 +149,58 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
   }, []);
 
   const targetPage = activeCitation.pageNumber ?? effectiveHighlights[0]?.page ?? 1;
+  const highlightBatchKey = useMemo(
+    () =>
+      `${activeCitation.sourceId}:${targetPage}:${effectiveHighlights
+        .map((r) => `${r.page},${r.x},${r.y},${r.w}`)
+        .join("|")}`,
+    [activeCitation.sourceId, targetPage, effectiveHighlights],
+  );
+  const shouldAnimate = revealedKey === highlightBatchKey;
 
   useEffect(() => {
     if (!numPages) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const behavior = reduceMotion ? "auto" : "smooth";
 
-    if (firstHighlightRef.current) {
-      firstHighlightRef.current.scrollIntoView({ behavior, block: "center" });
-      return;
+    const firstEl = firstHighlightRef.current;
+    if (firstEl) {
+      firstEl.scrollIntoView({ behavior, block: "center" });
+
+      if (reduceMotion) {
+        setRevealedKey(highlightBatchKey);
+        return;
+      }
+
+      let revealTimer: number | undefined;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            revealTimer = window.setTimeout(() => {
+              setRevealedKey(highlightBatchKey);
+            }, 300);
+          }
+        },
+        {
+          root: scrollContainerRef.current,
+          threshold: 0.25,
+        },
+      );
+      observer.observe(firstEl);
+      return () => {
+        observer.disconnect();
+        if (revealTimer !== undefined) {
+          window.clearTimeout(revealTimer);
+        }
+      };
     }
 
     const clampedPage = Math.max(1, Math.min(numPages, targetPage));
     const pageEl = pageRefs.current[clampedPage];
     if (!pageEl) return;
     pageEl.scrollIntoView({ behavior, block: "start" });
-  }, [numPages, targetPage, effectiveHighlights]);
+  }, [numPages, targetPage, effectiveHighlights, highlightBatchKey]);
 
   const renderedWidth = Math.round(containerWidth * zoom);
 
@@ -291,15 +326,18 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
                   />
                   {pageHighlights.map((rect, rectIndex) => (
                     <div
-                      key={`${pageNumber}-${rectIndex}`}
+                      key={`${highlightBatchKey}-${pageNumber}-${rectIndex}`}
                       ref={isTargetPage && rectIndex === 0 ? firstHighlightRef : undefined}
                       aria-hidden="true"
-                      className="pointer-events-none absolute rounded-[2px] bg-amber-300/35 dark:bg-amber-400/25"
+                      className={`pointer-events-none absolute rounded-[2px] bg-green-300/35 dark:bg-green-400/25 ${
+                        shouldAnimate ? "pdf-highlight-sweep" : "pdf-highlight-pending"
+                      }`}
                       style={{
                         left: `${rect.x * 100}%`,
                         top: `${rect.y * 100}%`,
                         width: `${rect.w * 100}%`,
                         height: `${rect.h * 100}%`,
+                        animationDelay: shouldAnimate ? `${Math.min(rectIndex * 70, 350)}ms` : undefined,
                       }}
                     />
                   ))}
