@@ -498,6 +498,35 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const hasAnswer = answer.length > 0;
   const citedSources = citations && !isStreamingMessage ? getCitedSources(answer, citations) : [];
   const hasStreamingReasoning = reasoningBlocks.some((block) => block.isStreaming);
+  const markdownComponents = useMemo<Components>(() => {
+    if (!citations || !onOpenCitation) return MARKDOWN_COMPONENTS;
+    return {
+      ...MARKDOWN_COMPONENTS,
+      a({ href, children, className, ...props }) {
+        const match = href?.match(/^#pdf-citation-(\d+)$/);
+        if (match) {
+          const citation = citations.find(({ number }) => number === Number(match[1]));
+          if (citation) {
+            return (
+              <button
+                type="button"
+                onClick={() => onOpenCitation(citation)}
+                aria-label={props["aria-label"]}
+                className={cn("cursor-pointer", className)}
+              >
+                {children}
+              </button>
+            );
+          }
+        }
+        return (
+          <a href={href} className={className} {...props}>
+            {children}
+          </a>
+        );
+      },
+    };
+  }, [citations, onOpenCitation]);
 
   useEffect(() => {
     if (!isEditing) {
@@ -658,7 +687,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                 <Markdown
                   remarkPlugins={remarkPlugins}
                   rehypePlugins={[rehypeKatex]}
-                  components={MARKDOWN_COMPONENTS}
+                  components={markdownComponents}
                 >
                   {answer}
                 </Markdown>

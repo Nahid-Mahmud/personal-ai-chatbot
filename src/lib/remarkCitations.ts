@@ -24,7 +24,22 @@ export function formatTimestamp(totalSeconds: number) {
 }
 
 function createCitationLink(citation: Citation): MarkdownNode {
-  if (citation.source_type === "youtube" && citation.url) {
+  if (citation.source_type === "pdf") {
+    const location = citation.page_number !== null ? `, page ${citation.page_number}` : "";
+    return {
+      type: "link",
+      url: `#pdf-citation-${citation.number}`,
+      children: [{ type: "text", value: `[${citation.number}]` }],
+      data: {
+        hProperties: {
+          ariaLabel: `Source ${citation.number}: ${citation.title}${location}`,
+          className: LINK_CLASS_NAME,
+        },
+      },
+    };
+  }
+
+  if (citation.url) {
     return {
       type: "link",
       url: citation.url,
