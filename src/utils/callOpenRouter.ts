@@ -36,7 +36,7 @@ export class OpenRouterError extends Error {
   }
 }
 
-function getEndpointUrl(path: string): string {
+export function getEndpointUrl(path: string): string {
   const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, "");
   if (!baseUrl) {
     throw new OpenRouterError("NEXT_PUBLIC_BACKEND_URL is not configured.");
