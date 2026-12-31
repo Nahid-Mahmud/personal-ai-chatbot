@@ -34,6 +34,7 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle, onOpe
         </div>
         <AddSourceForm
           notebookId={notebookId}
+          sources={videos ?? []}
           sourceCount={videos?.length ?? 0}
           isFull={(videos?.length ?? 0) >= MAX_SOURCES_PER_NOTEBOOK}
         />

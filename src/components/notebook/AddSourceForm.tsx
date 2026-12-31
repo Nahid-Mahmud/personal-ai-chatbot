@@ -14,11 +14,9 @@ import { MAX_SOURCES_PER_NOTEBOOK } from "@/lib/notebookPayload";
 import { isPdfFile } from "@/lib/pdfUtils";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/redux/errors";
-import {
-  useAddNotebookSourceMutation,
-  useUploadNotebookSourceMutation,
-} from "@/redux/features/notebook/notebook.api";
-import { Link2, Loader2, Plus, Upload } from "lucide-react";
+import { useAddNotebookSourceMutation, useUploadNotebookSourceMutation } from "@/redux/features/notebook/notebook.api";
+import type { NotebookSource } from "@/types/notebook";
+import { AlertCircle, CheckCircle2, FileText, Link2, Loader2, Plus, Upload } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 
 const MAX_NOTEBOOK_PDF_BYTES = 10 * 1024 * 1024;
@@ -27,11 +25,12 @@ type SourceTab = "file" | "youtube";
 
 interface AddSourceFormProps {
   notebookId: string;
+  sources: NotebookSource[];
   sourceCount: number;
   isFull: boolean;
 }
 
-export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceFormProps) {
+export function AddSourceForm({ notebookId, sources, sourceCount, isFull }: AddSourceFormProps) {
   const errorId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -62,20 +61,19 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
   const handleYoutubeSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedUrl = url.trim();
-    if (!trimmedUrl || isBusy) return;
+    if (!trimmedUrl || isBusy || isFull) return;
 
     setError(null);
     try {
       await addSource({ notebookId, url: trimmedUrl }).unwrap();
       setUrl("");
-      setOpen(false);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to add source. Please try again."));
     }
   };
 
   const uploadFile = async (file: File) => {
-    if (isBusy) return;
+    if (isBusy || isFull) return;
     if (!isPdfFile(file)) {
       setError("Unsupported file format. Please select a PDF file.");
       return;
@@ -92,7 +90,6 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
     setError(null);
     try {
       await uploadSource({ notebookId, file }).unwrap();
-      setOpen(false);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to upload PDF. Please try again."));
     }
@@ -164,27 +161,27 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
           {tab === "file" ? (
             <div
               role="button"
-              tabIndex={isBusy ? -1 : 0}
-              aria-disabled={isBusy}
+              tabIndex={isBusy || isFull ? -1 : 0}
+              aria-disabled={isBusy || isFull}
               aria-describedby={error ? errorId : undefined}
-              onClick={() => !isBusy && fileInputRef.current?.click()}
+              onClick={() => !isBusy && !isFull && fileInputRef.current?.click()}
               onKeyDown={(e) => {
-                if (!isBusy && (e.key === "Enter" || e.key === " ")) {
+                if (!isBusy && !isFull && (e.key === "Enter" || e.key === " ")) {
                   e.preventDefault();
                   fileInputRef.current?.click();
                 }
               }}
               onDragOver={(e) => {
                 e.preventDefault();
-                if (!isBusy) setIsDragging(true);
+                if (!isBusy && !isFull) setIsDragging(true);
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
               className={cn(
                 "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-8 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                 isDragging && "border-foreground bg-muted/60",
-                isBusy && "pointer-events-none opacity-60",
-                !isDragging && !isBusy && "hover:bg-muted/40"
+                (isBusy || isFull) && "pointer-events-none opacity-60",
+                !isDragging && !isBusy && !isFull && "hover:bg-muted/40",
               )}
             >
               {isUploading ? (
@@ -193,13 +190,18 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
                 <Upload className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
               )}
               <p className="text-sm text-foreground">
-                {isUploading ? "Uploading PDF..." : "Drag and drop a PDF to upload, or click to browse."}
+                {isUploading
+                  ? "Uploading PDF..."
+                  : isFull
+                    ? `Limit of ${MAX_SOURCES_PER_NOTEBOOK} sources reached.`
+                    : "Drag and drop a PDF to upload, or click to browse."}
               </p>
               <p className="text-xs text-muted-foreground">Supported file type: PDF (max 10 MB)</p>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="application/pdf,.pdf"
+                disabled={isFull}
                 onChange={handleFileChange}
                 className="hidden"
                 aria-label="Upload PDF source"
@@ -215,7 +217,8 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
                 autoFocus
                 maxLength={500}
                 readOnly={isBusy}
-                placeholder="Paste a YouTube link"
+                disabled={isFull}
+                placeholder={isFull ? `Limit of ${MAX_SOURCES_PER_NOTEBOOK} sources reached` : "Paste a YouTube link"}
                 aria-label="YouTube link"
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? errorId : undefined}
@@ -223,7 +226,7 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
               />
               <Button
                 type="submit"
-                disabled={isBusy || !url.trim()}
+                disabled={isBusy || isFull || !url.trim()}
                 className="shrink-0 cursor-pointer rounded-lg bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand hover:opacity-90 active:scale-[0.98]"
               >
                 {isAddingUrl && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
@@ -236,6 +239,88 @@ export function AddSourceForm({ notebookId, sourceCount, isFull }: AddSourceForm
             <p id={errorId} role="alert" className="-mt-2 text-xs text-destructive">
               {error}
             </p>
+          )}
+
+          {sources.length > 0 && (
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-xs font-medium text-muted-foreground">Resources</p>
+              <ul className="max-h-[204px] space-y-1.5 overflow-y-auto pr-1">
+                {sources.map((source) => {
+                  const isPdf = source.source_type === "pdf";
+                  const isReady = source.status === "ready";
+                  const isFailed = source.status === "failed";
+                  const statusLabel =
+                    source.status === "pending"
+                      ? "Waiting"
+                      : source.status === "processing"
+                        ? isPdf
+                          ? "Reading PDF"
+                          : "Reading"
+                        : isFailed
+                          ? "Failed"
+                          : "Ready";
+
+                  return (
+                    <li
+                      key={source.id}
+                      className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted/30 px-2.5 text-xs"
+                    >
+                      {isPdf ? (
+                        <FileText
+                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Link2
+                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {!isPdf && source.url ? (
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={source.title}
+                          className="min-w-0 flex-1 truncate text-foreground underline-offset-4 hover:underline"
+                        >
+                          {source.title}
+                        </a>
+                      ) : (
+                        <span title={source.title} className="min-w-0 flex-1 truncate text-foreground">
+                          {source.title}
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          "flex shrink-0 items-center gap-1 font-mono text-[11px]",
+                          isFailed ? "text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        {isReady ? (
+                          <CheckCircle2
+                            className="h-3.5 w-3.5 text-muted-foreground"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        ) : isFailed ? (
+                          <AlertCircle className="h-3.5 w-3.5 text-destructive" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin text-muted-foreground motion-reduce:animate-none"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {statusLabel}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
 
           <div className="flex items-center gap-3 pt-1">

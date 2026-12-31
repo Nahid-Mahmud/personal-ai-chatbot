@@ -2,6 +2,7 @@
 "use client";
 
 import { CitationList } from "@/components/notebook/CitationList";
+import { CitationTooltip } from "@/components/notebook/CitationTooltip";
 import { extractClaimContext } from "@/lib/pdfCitationMatch";
 import { getCitedSources, remarkCitations } from "@/lib/remarkCitations";
 import { cn } from "@/lib/utils";
@@ -500,23 +501,38 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const citedSources = citations && !isStreamingMessage ? getCitedSources(answer, citations) : [];
   const hasStreamingReasoning = reasoningBlocks.some((block) => block.isStreaming);
   const markdownComponents = useMemo<Components>(() => {
-    if (!citations || !onOpenCitation) return MARKDOWN_COMPONENTS;
+    if (!citations?.length) return MARKDOWN_COMPONENTS;
     return {
       ...MARKDOWN_COMPONENTS,
       a({ href, children, className, ...props }) {
-        const match = href?.match(/^#pdf-citation-(\d+)$/);
-        if (match) {
-          const citation = citations.find(({ number }) => number === Number(match[1]));
+        const pdfMatch = href?.match(/^#pdf-citation-(\d+)$/);
+        if (pdfMatch && onOpenCitation) {
+          const citation = citations.find(({ number }) => number === Number(pdfMatch[1]));
           if (citation) {
             return (
-              <button
-                type="button"
-                onClick={(event) => onOpenCitation(citation, extractClaimContext(event.currentTarget))}
-                aria-label={props["aria-label"]}
-                className={cn("cursor-pointer", className)}
-              >
-                {children}
-              </button>
+              <CitationTooltip citation={citation}>
+                <button
+                  type="button"
+                  onClick={(event) => onOpenCitation(citation, extractClaimContext(event.currentTarget))}
+                  aria-label={props["aria-label"]}
+                  className={cn("cursor-pointer", className)}
+                >
+                  {children}
+                </button>
+              </CitationTooltip>
+            );
+          }
+        }
+        const sourceMatch = props["aria-label"]?.match(/^Source (\d+):/);
+        if (sourceMatch) {
+          const citation = citations.find(({ number }) => number === Number(sourceMatch[1]));
+          if (citation) {
+            return (
+              <CitationTooltip citation={citation}>
+                <a href={href} className={className} {...props}>
+                  {children}
+                </a>
+              </CitationTooltip>
             );
           }
         }
