@@ -37,6 +37,15 @@ export interface NotebookSourceUrl {
   page_count: number | null;
 }
 
+/** Matches backend `HighlightRect` (`app/services/pdf_service.py`). */
+export interface HighlightRect {
+  page: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** Matches backend `build_citations` (`app/services/notebook_chat_service.py`). */
 export interface Citation {
   number: number;
