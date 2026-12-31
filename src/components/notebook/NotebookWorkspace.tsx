@@ -84,13 +84,14 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
     setIsNewChatOpen(false);
   };
 
-  const handleOpenCitation = (citation: Citation) => {
+  const handleOpenCitation = (citation: Citation, claimText?: string) => {
     if (citation.source_type !== "pdf") return;
     setActiveCitation({
       sourceId: citation.source_id,
       title: citation.title,
       pageNumber: citation.page_number ?? 1,
       highlights: citation.highlights ?? undefined,
+      claimText,
     });
   };
 

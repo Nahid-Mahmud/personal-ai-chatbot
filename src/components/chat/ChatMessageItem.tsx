@@ -2,6 +2,7 @@
 "use client";
 
 import { CitationList } from "@/components/notebook/CitationList";
+import { extractClaimContext } from "@/lib/pdfCitationMatch";
 import { getCitedSources, remarkCitations } from "@/lib/remarkCitations";
 import { cn } from "@/lib/utils";
 import type { Citation, NotebookMessage } from "@/types/notebook";
@@ -37,7 +38,7 @@ interface ChatMessageItemProps {
   isLastMessage?: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
-  onOpenCitation?: (citation: Citation) => void;
+  onOpenCitation?: (citation: Citation, claimText?: string) => void;
 }
 
 type ReasoningKind = "think" | "plan";
@@ -510,7 +511,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
             return (
               <button
                 type="button"
-                onClick={() => onOpenCitation(citation)}
+                onClick={(event) => onOpenCitation(citation, extractClaimContext(event.currentTarget))}
                 aria-label={props["aria-label"]}
                 className={cn("cursor-pointer", className)}
               >

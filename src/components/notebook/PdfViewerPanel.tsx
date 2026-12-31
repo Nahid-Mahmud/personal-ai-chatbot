@@ -1,14 +1,22 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  groupPdfTextItemsIntoLines,
+  refineHighlightsForClaim,
+  type PdfTextItemLike,
+  type PdfTextLine,
+} from "@/lib/pdfCitationMatch";
 import { getErrorMessage } from "@/redux/errors";
 import { useGetNotebookSourceUrlQuery } from "@/redux/features/notebook/notebook.api";
 import type { HighlightRect } from "@/types/notebook";
 import { Loader2, RefreshCw, X, ZoomIn, ZoomOut } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+type PdfDocumentProxy = Parameters<NonNullable<ComponentProps<typeof Document>["onLoadSuccess"]>>[0];
 
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 1.75;
@@ -19,6 +27,7 @@ export interface ActivePdfCitation {
   title: string;
   pageNumber?: number;
   highlights?: HighlightRect[];
+  claimText?: string;
 }
 
 interface PdfViewerPanelProps {
@@ -30,9 +39,16 @@ interface PdfViewerPanelProps {
 export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewerPanelProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const firstHighlightRef = useRef<HTMLDivElement | null>(null);
+  const pdfDocRef = useRef<PdfDocumentProxy | null>(null);
+  const pageLinesCacheRef = useRef<Map<string, PdfTextLine[]>>(new Map());
   const [containerWidth, setContainerWidth] = useState(520);
   const [zoom, setZoom] = useState(1);
   const [docState, setDocState] = useState<{ url: string; numPages: number; error: boolean } | null>(null);
+  const [refinedHighlights, setRefinedHighlights] = useState<{
+    citation: ActivePdfCitation;
+    rects: HighlightRect[];
+  } | null>(null);
 
   const { data, isFetching, isError, error, refetch } = useGetNotebookSourceUrlQuery({
     notebookId,
@@ -43,9 +59,71 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
   const numPages = isCurrentUrl ? (docState?.numPages ?? 0) : 0;
   const docError = isCurrentUrl ? (docState?.error ?? false) : false;
 
+  useEffect(() => {
+    const chunkRects = activeCitation.highlights;
+    const claimText = activeCitation.claimText;
+    const url = data?.url;
+    const pdf = pdfDocRef.current;
+
+    if (!isCurrentUrl || !url || !pdf || !chunkRects?.length || !claimText) {
+      setRefinedHighlights(null);
+      return;
+    }
+
+    let cancelled = false;
+    const pages = Array.from(new Set(chunkRects.map((rect) => rect.page)));
+
+    (async () => {
+      try {
+        const allLines: PdfTextLine[] = [];
+        for (const pageNumber of pages) {
+          const cacheKey = `${url}::${pageNumber}`;
+          let lines = pageLinesCacheRef.current.get(cacheKey);
+          if (!lines) {
+            const page = await pdf.getPage(pageNumber);
+            const viewport = page.getViewport({ scale: 1 });
+            const content = await page.getTextContent();
+            const textItems: PdfTextItemLike[] = [];
+            for (const item of content.items) {
+              if ("str" in item && "transform" in item) {
+                textItems.push(item);
+              }
+            }
+            lines = groupPdfTextItemsIntoLines(
+              textItems,
+              pageNumber,
+              viewport.width,
+              viewport.height,
+              (itemTransform) => pdfjs.Util.transform(viewport.transform, itemTransform),
+            );
+            pageLinesCacheRef.current.set(cacheKey, lines);
+          }
+          allLines.push(...lines);
+        }
+
+        if (cancelled) return;
+        const rects = refineHighlightsForClaim(allLines, chunkRects, claimText);
+        setRefinedHighlights({ citation: activeCitation, rects });
+      } catch {
+        if (!cancelled) {
+          setRefinedHighlights(null);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCurrentUrl, data?.url, activeCitation]);
+
+  const effectiveHighlights =
+    refinedHighlights?.citation === activeCitation
+      ? refinedHighlights.rects
+      : (activeCitation.highlights ?? []);
+
   const highlightsByPage = useMemo(() => {
     const grouped = new Map<number, HighlightRect[]>();
-    for (const rect of activeCitation.highlights ?? []) {
+    for (const rect of effectiveHighlights) {
       const list = grouped.get(rect.page);
       if (list) {
         list.push(rect);
@@ -54,7 +132,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
       }
     }
     return grouped;
-  }, [activeCitation.highlights]);
+  }, [effectiveHighlights]);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
@@ -71,20 +149,23 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
     return () => observer.disconnect();
   }, []);
 
-  const targetPage = activeCitation.pageNumber ?? activeCitation.highlights?.[0]?.page ?? 1;
+  const targetPage = activeCitation.pageNumber ?? effectiveHighlights[0]?.page ?? 1;
 
   useEffect(() => {
     if (!numPages) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduceMotion ? "auto" : "smooth";
+
+    if (firstHighlightRef.current) {
+      firstHighlightRef.current.scrollIntoView({ behavior, block: "center" });
+      return;
+    }
+
     const clampedPage = Math.max(1, Math.min(numPages, targetPage));
     const pageEl = pageRefs.current[clampedPage];
     if (!pageEl) return;
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pageEl.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
-  }, [numPages, targetPage, activeCitation.highlights]);
+    pageEl.scrollIntoView({ behavior, block: "start" });
+  }, [numPages, targetPage, effectiveHighlights]);
 
   const renderedWidth = Math.round(containerWidth * zoom);
 
@@ -158,6 +239,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
               variant="outline"
               size="sm"
               onClick={() => {
+                pdfDocRef.current = null;
                 setDocState(null);
                 void refetch();
               }}
@@ -173,10 +255,14 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
           <Document
             key={data.url}
             file={data.url}
-            onLoadSuccess={({ numPages: count }) =>
-              setDocState({ url: data.url, numPages: count, error: false })
-            }
-            onLoadError={() => setDocState({ url: data.url, numPages: 0, error: true })}
+            onLoadSuccess={(pdf) => {
+              pdfDocRef.current = pdf;
+              setDocState({ url: data.url, numPages: pdf.numPages, error: false });
+            }}
+            onLoadError={() => {
+              pdfDocRef.current = null;
+              setDocState({ url: data.url, numPages: 0, error: true });
+            }}
             loading={
               <div className="flex h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -188,6 +274,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
             {Array.from({ length: numPages }, (_, index) => {
               const pageNumber = index + 1;
               const pageHighlights = highlightsByPage.get(pageNumber) ?? [];
+              const isTargetPage = pageNumber === Math.min(numPages, targetPage);
               return (
                 <div
                   key={pageNumber}
@@ -205,6 +292,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
                   {pageHighlights.map((rect, rectIndex) => (
                     <div
                       key={`${pageNumber}-${rectIndex}`}
+                      ref={isTargetPage && rectIndex === 0 ? firstHighlightRef : undefined}
                       aria-hidden="true"
                       className="pointer-events-none absolute rounded-[2px] bg-amber-300/35 dark:bg-amber-400/25"
                       style={{

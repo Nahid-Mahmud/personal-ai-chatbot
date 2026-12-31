@@ -9,7 +9,7 @@ interface ChatMessagesProps {
   isTyping: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
-  onOpenCitation?: (citation: Citation) => void;
+  onOpenCitation?: (citation: Citation, claimText?: string) => void;
   /** Shown instead of the greeting when there are no messages. */
   emptyState?: ReactNode;
 }
