@@ -4,7 +4,7 @@
 import { CitationList } from "@/components/notebook/CitationList";
 import { getCitedSources, remarkCitations } from "@/lib/remarkCitations";
 import { cn } from "@/lib/utils";
-import type { NotebookMessage } from "@/types/notebook";
+import type { Citation, NotebookMessage } from "@/types/notebook";
 import {
   AlertCircle,
   Brain,
@@ -37,6 +37,7 @@ interface ChatMessageItemProps {
   isLastMessage?: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
+  onOpenCitation?: (citation: Citation) => void;
 }
 
 type ReasoningKind = "think" | "plan";
@@ -458,6 +459,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   isLastMessage = false,
   onRegenerate,
   onEditAndResend,
+  onOpenCitation,
 }: ChatMessageItemProps) {
   const isUser = message.role === "user";
   const isStreamingMessage = !isUser && isTyping && isLastMessage;
@@ -663,7 +665,9 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               </div>
             )}
 
-            {citedSources.length > 0 && <CitationList citations={citedSources} />}
+            {citedSources.length > 0 && (
+              <CitationList citations={citedSources} onOpenCitation={onOpenCitation} />
+            )}
 
             {!isStreamingMessage && (hasAnswer || (onRegenerate && !isTyping)) && (
               <div className="flex items-center gap-2 pt-1">

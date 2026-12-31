@@ -50,9 +50,12 @@ export interface HighlightRect {
 export interface Citation {
   number: number;
   source_id: string;
+  source_type: SourceType;
   title: string;
-  start_seconds: number;
-  url: string;
+  start_seconds: number | null;
+  page_number: number | null;
+  highlights: HighlightRect[] | null;
+  url: string | null;
   text: string;
 }
 

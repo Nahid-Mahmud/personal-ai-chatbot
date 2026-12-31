@@ -12,12 +12,14 @@ import { useGetNotebookQuery } from "@/redux/features/notebook/notebook.api";
 import { toggleVideosPanel } from "@/redux/features/layoutSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { cn } from "@/lib/utils";
+import type { Citation, NotebookSource } from "@/types/notebook";
 import { ArrowLeft, ListVideo, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NotebookActions } from "./NotebookActions";
 import { NotebookChatInput } from "./NotebookChatInput";
+import { PdfViewerPanel, type ActivePdfCitation } from "./PdfViewerPanel";
 import { SourcesPanel } from "./SourcesPanel";
 
 export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
@@ -26,6 +28,16 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
   const isVideosPanelCollapsed = useAppSelector((state) => state.layout.isVideosPanelCollapsed);
   const [isVideosOpen, setIsVideosOpen] = useState(false);
   const [isNewChatOpen, setIsNewChatOpen] = useState(false);
+  const [activeCitation, setActiveCitation] = useState<ActivePdfCitation | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const { data: notebook, error, refetch } = useGetNotebookQuery(notebookId);
   const sources = useNotebookSources(notebookId);
   const { selectedIds, toggle } = useSourceSelection(sources.data);
@@ -72,8 +84,34 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
     setIsNewChatOpen(false);
   };
 
+  const handleOpenCitation = (citation: Citation) => {
+    if (citation.source_type !== "pdf") return;
+    setActiveCitation({
+      sourceId: citation.source_id,
+      title: citation.title,
+      pageNumber: citation.page_number ?? 1,
+      highlights: citation.highlights ?? undefined,
+    });
+  };
+
+  const handleOpenSource = (source: NotebookSource) => {
+    if (source.source_type !== "pdf") return;
+    setActiveCitation({
+      sourceId: source.id,
+      title: source.title,
+      pageNumber: 1,
+    });
+    setIsVideosOpen(false);
+  };
+
   const videosPanel = (
-    <SourcesPanel notebookId={notebookId} sources={sources} selectedIds={selectedIds} onToggle={toggle} />
+    <SourcesPanel
+      notebookId={notebookId}
+      sources={sources}
+      selectedIds={selectedIds}
+      onToggle={toggle}
+      onOpenSource={handleOpenSource}
+    />
   );
 
   return (
@@ -153,11 +191,12 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
           <ChatMessages
             messages={messages}
             isTyping={isTyping}
+            onOpenCitation={handleOpenCitation}
             emptyState={
               <div className="space-y-1.5 text-center">
-                <p className="text-xl font-medium tracking-tight text-foreground">Ask about your videos</p>
+                <p className="text-xl font-medium tracking-tight text-foreground">Ask about your sources</p>
                 <p className="text-sm text-muted-foreground">
-                  Answers come from the transcripts and link to the moment they cite.
+                  Answers come from your sources and link to the exact moment or page they cite.
                 </p>
               </div>
             }
@@ -170,6 +209,19 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
             onStop={stop}
           />
         </div>
+
+        {activeCitation && (
+          <aside
+            aria-label="PDF viewer"
+            className="hidden w-[42%] max-w-2xl shrink-0 flex-col border-l border-border lg:flex"
+          >
+            <PdfViewerPanel
+              notebookId={notebookId}
+              activeCitation={activeCitation}
+              onClose={() => setActiveCitation(null)}
+            />
+          </aside>
+        )}
       </div>
 
       <DeleteConfirmationModal
@@ -182,8 +234,21 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
 
       <Sheet open={isVideosOpen} onOpenChange={setIsVideosOpen}>
         <SheetContent className="w-[calc(100%-2rem)] bg-card p-0" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Notebook videos</SheetTitle>
+          <SheetTitle className="sr-only">Notebook sources</SheetTitle>
           {videosPanel}
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={Boolean(activeCitation) && !isDesktop} onOpenChange={(open) => !open && setActiveCitation(null)}>
+        <SheetContent className="w-[calc(100%-1rem)] bg-card p-0 lg:hidden" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">PDF viewer</SheetTitle>
+          {activeCitation && (
+            <PdfViewerPanel
+              notebookId={notebookId}
+              activeCitation={activeCitation}
+              onClose={() => setActiveCitation(null)}
+            />
+          )}
         </SheetContent>
       </Sheet>
     </div>

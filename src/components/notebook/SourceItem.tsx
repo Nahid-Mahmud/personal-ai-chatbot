@@ -20,6 +20,7 @@ interface SourceItemProps {
   isSelected: boolean;
   isLimitReached: boolean;
   onToggle: (id: string) => void;
+  onOpenSource?: (source: NotebookSource) => void;
 }
 
 function getStatusText(source: NotebookSource) {
@@ -35,7 +36,7 @@ function getStatusText(source: NotebookSource) {
   }
 }
 
-export function SourceItem({ source, isSelected, isLimitReached, onToggle }: SourceItemProps) {
+export function SourceItem({ source, isSelected, isLimitReached, onToggle, onOpenSource }: SourceItemProps) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSource, { isLoading: isDeleting }] = useDeleteNotebookSourceMutation();
@@ -102,10 +103,15 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle }: Sou
             {source.title}
           </a>
         ) : (
-          <p title={source.title} className="flex items-start gap-1.5 text-sm leading-5 text-foreground">
+          <button
+            type="button"
+            title={source.title}
+            onClick={() => onOpenSource?.(source)}
+            className="flex cursor-pointer items-start gap-1.5 rounded-sm text-left text-sm leading-5 text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
             <span className="line-clamp-2 break-words">{source.title}</span>
-          </p>
+          </button>
         )}
         <p
           aria-live="polite"

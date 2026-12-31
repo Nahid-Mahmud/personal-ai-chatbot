@@ -1,6 +1,6 @@
 "use client";
 
-import type { NotebookMessage } from "@/types/notebook";
+import type { Citation, NotebookMessage } from "@/types/notebook";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChatMessageItem } from "./ChatMessageItem";
 
@@ -9,6 +9,7 @@ interface ChatMessagesProps {
   isTyping: boolean;
   onRegenerate?: (messageId: string) => void;
   onEditAndResend?: (messageId: string, nextContent: string) => void;
+  onOpenCitation?: (citation: Citation) => void;
   /** Shown instead of the greeting when there are no messages. */
   emptyState?: ReactNode;
 }
@@ -28,6 +29,7 @@ export function ChatMessages({
   isTyping,
   onRegenerate,
   onEditAndResend,
+  onOpenCitation,
   emptyState,
 }: ChatMessagesProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ export function ChatMessages({
             isLastMessage={index === messages.length - 1}
             onRegenerate={onRegenerate}
             onEditAndResend={onEditAndResend}
+            onOpenCitation={onOpenCitation}
           />
         ))}
 

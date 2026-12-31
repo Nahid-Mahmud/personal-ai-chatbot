@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { useNotebookSources } from "@/hooks/useNotebookSources";
 import { MAX_SOURCES_PER_NOTEBOOK, MAX_SOURCES_PER_QUESTION } from "@/lib/notebookPayload";
 import { getErrorMessage } from "@/redux/errors";
+import type { NotebookSource } from "@/types/notebook";
 import { RefreshCw } from "lucide-react";
 import { AddSourceForm } from "./AddSourceForm";
 import { SourceItem } from "./SourceItem";
@@ -13,9 +14,10 @@ interface SourcesPanelProps {
   sources: ReturnType<typeof useNotebookSources>;
   selectedIds: string[];
   onToggle: (id: string) => void;
+  onOpenSource?: (source: NotebookSource) => void;
 }
 
-export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: SourcesPanelProps) {
+export function SourcesPanel({ notebookId, sources, selectedIds, onToggle, onOpenSource }: SourcesPanelProps) {
   const { data: videos, isError, error, refetch } = sources;
   const isLimitReached = selectedIds.length >= MAX_SOURCES_PER_QUESTION;
 
@@ -82,6 +84,7 @@ export function SourcesPanel({ notebookId, sources, selectedIds, onToggle }: Sou
                 isSelected={selectedIds.includes(source.id)}
                 isLimitReached={isLimitReached}
                 onToggle={onToggle}
+                onOpenSource={onOpenSource}
               />
             ))}
           </ul>

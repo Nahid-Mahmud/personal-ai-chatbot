@@ -24,18 +24,25 @@ export function formatTimestamp(totalSeconds: number) {
 }
 
 function createCitationLink(citation: Citation): MarkdownNode {
-  return {
-    type: "link",
-    url: citation.url,
-    children: [{ type: "text", value: `[${citation.number}]` }],
-    data: {
-      hProperties: {
-        target: "_blank",
-        rel: "noopener noreferrer",
-        ariaLabel: `Source ${citation.number}: ${citation.title} at ${formatTimestamp(citation.start_seconds)}`,
-        className: LINK_CLASS_NAME,
+  if (citation.source_type === "youtube" && citation.url) {
+    return {
+      type: "link",
+      url: citation.url,
+      children: [{ type: "text", value: `[${citation.number}]` }],
+      data: {
+        hProperties: {
+          target: "_blank",
+          rel: "noopener noreferrer",
+          ariaLabel: `Source ${citation.number}: ${citation.title} at ${formatTimestamp(citation.start_seconds ?? 0)}`,
+          className: LINK_CLASS_NAME,
+        },
       },
-    },
+    };
+  }
+
+  return {
+    type: "text",
+    value: `[${citation.number}]`,
   };
 }
 
