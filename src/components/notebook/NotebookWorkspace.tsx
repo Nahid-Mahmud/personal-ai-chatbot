@@ -14,13 +14,19 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { cn } from "@/lib/utils";
 import type { Citation, NotebookSource } from "@/types/notebook";
 import { ArrowLeft, Files, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NotebookActions } from "./NotebookActions";
 import { NotebookChatInput } from "./NotebookChatInput";
-import { PdfViewerPanel, type ActivePdfCitation } from "./PdfViewerPanel";
+import type { ActivePdfCitation } from "./PdfViewerPanel";
 import { SourcesPanel } from "./SourcesPanel";
+
+// pdf.js touches `window` at import time, so it must never load on the server.
+const PdfViewerPanel = dynamic(() => import("./PdfViewerPanel").then((mod) => mod.PdfViewerPanel), {
+  ssr: false,
+});
 
 export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
   const router = useRouter();
