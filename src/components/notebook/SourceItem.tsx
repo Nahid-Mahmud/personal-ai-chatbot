@@ -98,7 +98,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle, onOpe
             target="_blank"
             rel="noopener noreferrer"
             title={source.title}
-            className="line-clamp-2 rounded-sm text-sm leading-5 break-words text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="block truncate rounded-sm text-sm leading-5 text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {source.title}
           </a>
@@ -107,10 +107,10 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle, onOpe
             type="button"
             title={source.title}
             onClick={() => onOpenSource?.(source)}
-            className="flex cursor-pointer items-start gap-1.5 rounded-sm text-left text-sm leading-5 text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-sm text-left text-sm leading-5 text-foreground underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-            <span className="line-clamp-2 break-words">{source.title}</span>
+            <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+            <span className="min-w-0 truncate">{source.title}</span>
           </button>
         )}
         <p
@@ -150,7 +150,7 @@ export function SourceItem({ source, isSelected, isLimitReached, onToggle, onOpe
         onClick={() => setIsDeleteOpen(true)}
         aria-label={`Delete ${source.title}`}
         title="Delete source"
-        className="-mt-1 h-7 w-7 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        className="-mt-1 h-7 w-7 shrink-0 cursor-pointer rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
       </Button>

@@ -177,6 +177,7 @@ export const notebookApi = baseApi.injectEndpoints({
         url: `/notebooks/${notebookId}/sources/${sourceId}/url`,
         method: "GET",
       }),
+      keepUnusedDataFor: 600,
     }),
 
     updateNotebookSource: builder.mutation<NotebookSource, UpdateNotebookSourcePayload>({

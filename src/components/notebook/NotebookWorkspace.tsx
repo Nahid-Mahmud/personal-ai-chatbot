@@ -13,7 +13,7 @@ import { toggleVideosPanel } from "@/redux/features/layoutSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { cn } from "@/lib/utils";
 import type { Citation, NotebookSource } from "@/types/notebook";
-import { ArrowLeft, ListVideo, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Files, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -135,8 +135,8 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
           onClick={() => setIsVideosOpen(true)}
           className="cursor-pointer rounded-lg lg:hidden"
         >
-          <ListVideo strokeWidth={1.75} />
-          Videos
+          <Files strokeWidth={1.75} />
+          Sources
           {sources.data && <span className="font-mono text-xs">{sources.data.length}</span>}
         </Button>
         <Button
@@ -157,7 +157,7 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
 
       <div className="flex min-h-0 flex-1">
         <aside
-          aria-label="Videos"
+          aria-label="Sources"
           className={cn(
             "relative hidden shrink-0 flex-col border-r border-border lg:flex",
             isVideosPanelCollapsed ? "w-12" : "w-72 xl:w-80"
@@ -168,10 +168,10 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
             variant="ghost"
             size="icon"
             onClick={() => dispatch(toggleVideosPanel())}
-            aria-label="Videos panel"
+            aria-label="Sources panel"
             aria-expanded={!isVideosPanelCollapsed}
             aria-controls="notebook-videos"
-            title={isVideosPanelCollapsed ? "Show videos" : "Hide videos"}
+            title={isVideosPanelCollapsed ? "Show sources" : "Hide sources"}
             className="absolute top-2.5 right-2 z-10 h-8 w-8 cursor-pointer rounded-lg"
           >
             {isVideosPanelCollapsed ? (
@@ -240,7 +240,10 @@ export function NotebookWorkspace({ notebookId }: { notebookId: string }) {
       </Sheet>
 
       <Sheet open={Boolean(activeCitation) && !isDesktop} onOpenChange={(open) => !open && setActiveCitation(null)}>
-        <SheetContent className="w-[calc(100%-1rem)] bg-card p-0 lg:hidden" aria-describedby={undefined}>
+        <SheetContent
+          className="w-[calc(100%-1rem)] bg-card p-0 lg:hidden [&>button]:hidden"
+          aria-describedby={undefined}
+        >
           <SheetTitle className="sr-only">PDF viewer</SheetTitle>
           {activeCitation && (
             <PdfViewerPanel

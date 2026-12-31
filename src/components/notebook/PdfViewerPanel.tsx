@@ -31,14 +31,17 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [containerWidth, setContainerWidth] = useState(520);
-  const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const [docError, setDocError] = useState(false);
+  const [docState, setDocState] = useState<{ url: string; numPages: number; error: boolean } | null>(null);
 
   const { data, isFetching, isError, error, refetch } = useGetNotebookSourceUrlQuery({
     notebookId,
     sourceId: activeCitation.sourceId,
   });
+
+  const isCurrentUrl = Boolean(data?.url && docState?.url === data.url);
+  const numPages = isCurrentUrl ? (docState?.numPages ?? 0) : 0;
+  const docError = isCurrentUrl ? (docState?.error ?? false) : false;
 
   const highlightsByPage = useMemo(() => {
     const grouped = new Map<number, HighlightRect[]>();
@@ -52,11 +55,6 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
     }
     return grouped;
   }, [activeCitation.highlights]);
-
-  useEffect(() => {
-    setDocError(false);
-    setNumPages(0);
-  }, [data?.url]);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
@@ -160,7 +158,7 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
               variant="outline"
               size="sm"
               onClick={() => {
-                setDocError(false);
+                setDocState(null);
                 void refetch();
               }}
               className="cursor-pointer rounded-lg"
@@ -173,9 +171,12 @@ export function PdfViewerPanel({ notebookId, activeCitation, onClose }: PdfViewe
 
         {data?.url && !docError && (
           <Document
+            key={data.url}
             file={data.url}
-            onLoadSuccess={({ numPages: count }) => setNumPages(count)}
-            onLoadError={() => setDocError(true)}
+            onLoadSuccess={({ numPages: count }) =>
+              setDocState({ url: data.url, numPages: count, error: false })
+            }
+            onLoadError={() => setDocState({ url: data.url, numPages: 0, error: true })}
             loading={
               <div className="flex h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
