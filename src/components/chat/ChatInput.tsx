@@ -421,7 +421,7 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
                 aria-pressed={isReasoningEnabled}
                 aria-label={isReasoningEnabled ? "Disable reasoning" : "Enable reasoning"}
                 title={
-                  isReasoningEnabled ? "Reasoning enabled — click to disable" : "Reasoning disabled — click to enable"
+                  isReasoningEnabled ? "Reasoning enabled, click to disable" : "Reasoning disabled, click to enable"
                 }
                 className={cn(
                   "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
@@ -459,8 +459,8 @@ export function ChatInput({ onSendMessage, onStopGenerating, isTyping }: ChatInp
         </div>
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
           {isTyping
-            ? "Generating response — click stop to cancel"
-            : "Enter to send, Shift+Enter for new line • Paste images or drop up to 4 images & 1 PDF (2 MB)"}
+            ? "Generating response. Click stop to cancel."
+            : "Enter to send, Shift+Enter for new line. Paste images or drop up to 4 images and 1 PDF (2 MB)."}
         </p>
       </form>
 

@@ -45,7 +45,7 @@ function Contexts() {
             {[0, 1, 2].map((item) => (
               <div
                 key={item}
-                className="h-48 animate-pulse rounded-xl border border-border bg-card/60 p-5"
+                className="h-48 animate-pulse rounded-xl border border-border bg-card/60 p-5 motion-reduce:animate-none"
               />
             ))}
           </div>

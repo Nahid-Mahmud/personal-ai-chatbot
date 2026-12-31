@@ -645,8 +645,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
 
             {isStreamingMessage && !hasAnswer && !hasStreamingReasoning && (
               <div aria-live="polite" className="space-y-2.5 py-1">
-                <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-3/4 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted motion-reduce:animate-none" />
                 <span className="sr-only">Generating response</span>
               </div>
             )}

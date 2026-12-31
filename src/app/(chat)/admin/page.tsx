@@ -18,8 +18,8 @@ export default function AdminPage() {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 md:py-8" aria-busy="true">
-          <div className="h-9 w-40 animate-pulse rounded-lg bg-card/60" />
-          <div className="h-64 animate-pulse rounded-xl border border-border bg-card/60" />
+          <div className="h-9 w-40 animate-pulse rounded-lg bg-card/60 motion-reduce:animate-none" />
+          <div className="h-64 animate-pulse rounded-xl border border-border bg-card/60 motion-reduce:animate-none" />
         </div>
       </div>
     );

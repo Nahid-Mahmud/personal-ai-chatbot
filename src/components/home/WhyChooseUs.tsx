@@ -1,11 +1,10 @@
 import { ARCHITECTURE_SPECS } from "@/data/features";
-import { RevealBlock } from "./MotionPrimitives";
 
 export default function WhyChooseUs() {
   return (
     <section id="specs" className="border-t border-border py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <RevealBlock className="max-w-[65ch] space-y-3">
+        <div className="max-w-[65ch] space-y-3">
           <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-foreground md:text-4xl">
             Built for daily technical work
           </h2>
@@ -13,13 +12,12 @@ export default function WhyChooseUs() {
             Predictable local-first persistence paired with streaming reasoning, Mermaid diagrams, live previews, and
             multimodal attachments.
           </p>
-        </RevealBlock>
+        </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {ARCHITECTURE_SPECS.map((group, idx) => (
-            <RevealBlock
+          {ARCHITECTURE_SPECS.map((group) => (
+            <div
               key={group.id}
-              delay={idx * 0.06}
               className="rounded-xl border border-border bg-card p-6 sm:p-8"
             >
               <h3 className="text-lg font-medium text-foreground">{group.heading}</h3>
@@ -33,7 +31,7 @@ export default function WhyChooseUs() {
                   </div>
                 ))}
               </dl>
-            </RevealBlock>
+            </div>
           ))}
         </div>
       </div>

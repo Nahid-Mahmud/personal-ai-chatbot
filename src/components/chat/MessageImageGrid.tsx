@@ -87,7 +87,7 @@ export function MessageImageGrid({ images }: MessageImageGridProps) {
               <div
                 key={img.id}
                 className={cn(
-                  "animate-pulse rounded-lg border border-border bg-background/60",
+                  "animate-pulse rounded-lg border border-border bg-background/60 motion-reduce:animate-none",
                   images.length === 1 ? "h-44 w-56 max-w-full" : "aspect-square w-full min-w-[110px]"
                 )}
               />

@@ -70,7 +70,7 @@ export function MessagePdfCard({ pdfs }: MessagePdfCardProps) {
           return (
             <div
               key={pdf.id}
-              className="h-12 w-60 max-w-full animate-pulse rounded-lg border border-border bg-background/60"
+              className="h-12 w-60 max-w-full animate-pulse rounded-lg border border-border bg-background/60 motion-reduce:animate-none"
             />
           );
         }

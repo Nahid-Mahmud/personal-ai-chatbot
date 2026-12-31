@@ -109,11 +109,11 @@ export function ChatMessages({
             aria-live="polite"
             className="flex items-start gap-3.5 rounded-xl border border-border bg-card p-4"
           >
-            <div className="h-7 w-7 shrink-0 animate-pulse rounded-lg bg-muted" />
+            <div className="h-7 w-7 shrink-0 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
             <div className="flex-1 space-y-2.5 pt-0.5">
-              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="h-3 w-full animate-pulse rounded bg-muted" />
-              <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-24 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+              <div className="h-3 w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+              <div className="h-3 w-4/5 animate-pulse rounded bg-muted motion-reduce:animate-none" />
               <span className="sr-only">Generating response</span>
             </div>
           </div>

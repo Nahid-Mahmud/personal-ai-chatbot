@@ -18,7 +18,7 @@ export default function AuthShell({
   return (
     <section className="w-full max-w-[420px] rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
       <div className="mb-6 space-y-2">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="font-mono text-xs font-medium text-muted-foreground">
           {eyebrow}
         </p>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">

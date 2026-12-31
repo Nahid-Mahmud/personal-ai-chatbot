@@ -1,6 +1,3 @@
-import Image from "next/image";
-import { RevealBlock } from "./MotionPrimitives";
-
 const SIGNAL_STAGES = [
   {
     stage: "Input Bus",
@@ -19,21 +16,48 @@ const SIGNAL_STAGES = [
   },
 ];
 
+const SAMPLE_CONTEXTS = [
+  {
+    name: "Code reviewer",
+    scope: "TypeScript, React",
+    prompt: "Flag stale closures, missing cleanup, and unnecessary state. Reply with a minimal unified diff first.",
+  },
+  {
+    name: "Architecture memo",
+    scope: "System design",
+    prompt: "Map request boundaries, failure modes, and storage tradeoffs. Include a Mermaid flowchart when helpful.",
+  },
+  {
+    name: "Concise explainer",
+    scope: "Debugging",
+    prompt: "Explain the root cause in two sentences, show the exact failing line, then suggest the smallest patch.",
+  },
+];
+
 function About() {
   return (
     <section id="workflow" className="border-t border-border py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <RevealBlock className="grid grid-cols-1 items-center gap-10 md:grid-cols-12 lg:gap-14">
-          <div className="md:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-muted">
-              <Image
-                src="/images/context-editorial.jpg"
-                alt="Mechanical keyboard and zinc notebook on a dark stone desk"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-              />
+        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-12 lg:gap-14">
+          <div className="overflow-hidden rounded-xl border border-border bg-card md:col-span-6">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <span className="font-mono text-xs font-medium text-foreground">Saved contexts</span>
+              <span className="font-mono text-xs text-muted-foreground">localStorage</span>
             </div>
+            <ul className="divide-y divide-border">
+              {SAMPLE_CONTEXTS.map((ctx, index) => (
+                <li
+                  key={ctx.name}
+                  className={index === 0 ? "bg-accent-brand/8 px-5 py-4" : "px-5 py-4"}
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-medium text-foreground">{ctx.name}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{ctx.scope}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{ctx.prompt}</p>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="space-y-8 md:col-span-6">
@@ -59,7 +83,7 @@ function About() {
               ))}
             </dl>
           </div>
-        </RevealBlock>
+        </div>
       </div>
     </section>
   );

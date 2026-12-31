@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Create account — AIO Chat",
+  title: "Create account | AIO Chat",
   description: "Create an AIO Chat account.",
 };
 

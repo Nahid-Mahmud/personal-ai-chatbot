@@ -178,7 +178,7 @@ export default function LoginForm() {
                 <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center">
-                <span className="bg-card px-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                <span className="bg-card px-2 font-mono text-xs text-muted-foreground">
                   or
                 </span>
               </div>

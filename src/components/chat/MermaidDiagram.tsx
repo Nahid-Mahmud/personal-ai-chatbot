@@ -350,7 +350,7 @@ export function MermaidDiagram({ content }: MermaidDiagramProps) {
               title={error}
               className="truncate border-b border-border bg-destructive/10 px-3.5 py-2 text-xs text-destructive"
             >
-              Unable to render Mermaid diagram — {error.split("\n")[0]}
+              Unable to render Mermaid diagram: {error.split("\n")[0]}
             </div>
           )}
           <pre className="overflow-x-auto bg-zinc-950 p-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
@@ -365,7 +365,7 @@ export function MermaidDiagram({ content }: MermaidDiagramProps) {
       ) : (
         <div
           aria-label="Rendering Mermaid diagram"
-          className="h-28 animate-pulse bg-muted/40"
+          className="h-28 animate-pulse bg-muted/40 motion-reduce:animate-none"
         />
       )}
 

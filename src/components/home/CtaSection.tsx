@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { RevealBlock } from "./MotionPrimitives";
 
 export default function CtaSection() {
   return (
     <section className="border-t border-border py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <RevealBlock className="flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-[#0d1014] p-8 text-zinc-100 md:flex-row md:items-center md:p-12">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-[#0d1014] p-8 text-zinc-100 md:flex-row md:items-center md:p-12">
           <div className="max-w-[55ch] space-y-2">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-zinc-50 md:text-3xl">
               Start a context-aware session
@@ -31,7 +30,7 @@ export default function CtaSection() {
               Open Chat
             </Link>
           </div>
-        </RevealBlock>
+        </div>
       </div>
     </section>
   );

@@ -112,7 +112,7 @@ export default function UsersTab({ currentUserId }: UsersTabProps) {
       </div>
 
       {isLoading && (
-        <div className="h-64 animate-pulse rounded-xl border border-border bg-card/60" aria-busy="true" />
+        <div className="h-64 animate-pulse rounded-xl border border-border bg-card/60 motion-reduce:animate-none" aria-busy="true" />
       )}
 
       {isError && (

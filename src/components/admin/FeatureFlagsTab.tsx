@@ -130,7 +130,7 @@ export default function FeatureFlagsTab() {
       {isLoading && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy="true">
           {[0, 1].map((item) => (
-            <div key={item} className="h-32 animate-pulse rounded-xl border border-border bg-card/60" />
+            <div key={item} className="h-32 animate-pulse rounded-xl border border-border bg-card/60 motion-reduce:animate-none" />
           ))}
         </div>
       )}
